@@ -26,6 +26,10 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'Frost',
   description: 'Frost — Dark red-glow web studio with interactive mascot and HTML hosting.',
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    shortcut: '/icon.svg',
+  },
   openGraph: {
     title: 'Frost',
     description: 'Frost — Dark red-glow web studio with interactive mascot and HTML hosting.',

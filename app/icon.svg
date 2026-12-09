@@ -1,0 +1,22 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="frost-tab-grad" cx="50%" cy="48%" r="54%" fx="50%" fy="46%">
+      <stop offset="0%" stop-color="#FFB099"/>
+      <stop offset="24%" stop-color="#FF4D4D"/>
+      <stop offset="64%" stop-color="#E6192E"/>
+      <stop offset="100%" stop-color="#9E061A"/>
+    </radialGradient>
+    <radialGradient id="frost-tab-core" cx="50%" cy="48%" r="36%">
+      <stop offset="0%" stop-color="#FFD8C7" stop-opacity="0.9"/>
+      <stop offset="55%" stop-color="#FF595E" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#E6192E" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="frost-tab-glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#EF233C" flood-opacity="0.85"/>
+    </filter>
+  </defs>
+  <g filter="url(#frost-tab-glow)">
+    <path d="M100 12 C106 69 131 94 188 100 C131 106 106 131 100 188 C94 131 69 106 12 100 C69 94 94 69 100 12 Z" fill="url(#frost-tab-grad)"/>
+    <path d="M100 20 C105 71 129 95 180 100 C129 105 105 129 100 180 C95 129 71 105 20 100 C71 95 95 71 100 20 Z" fill="url(#frost-tab-core)"/>
+  </g>
+</svg>
