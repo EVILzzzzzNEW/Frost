@@ -1,0 +1,6 @@
+{
+  "name": "Frost",
+  "description": "Frost — Dark red-glow web studio with interactive mascot and HTML hosting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
