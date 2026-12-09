@@ -26,9 +26,9 @@ export default function FrostApp() {
   const [activePage, setActivePage] = useState<FrostPage>('home');
   const [viewingSite, setViewingSite] = useState<HostedSite | null>(null);
 
-  // Restore saved snow preference & check if URL hash opens a hosted site directly
+  // Restore saved snow preference & sync URL hash for direct hosted HTML links
   useEffect(() => {
-    const checkHashSite = async () => {
+    const syncFromHash = async () => {
       const savedSnow = getSnowPreference();
       setSnowEnabled(savedSnow);
 
@@ -42,13 +42,19 @@ export default function FrostApp() {
           setSnowTriggered(true);
           setActivePage('hosting');
           setViewingSite(found);
+          return;
         }
       }
+      setViewingSite(null);
     };
 
-    void checkHashSite();
-    window.addEventListener('hashchange', checkHashSite);
-    return () => window.removeEventListener('hashchange', checkHashSite);
+    void syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    window.addEventListener('popstate', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+      window.removeEventListener('popstate', syncFromHash);
+    };
   }, []);
 
   const handleSnowStart = useCallback(() => {
@@ -80,16 +86,18 @@ export default function FrostApp() {
   const handleOpenSite = useCallback((site: HostedSite) => {
     setViewingSite(site);
     if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `#site/${encodeURIComponent(site.name)}`);
+      window.history.pushState(
+        { frostSite: site.name },
+        '',
+        `#site/${encodeURIComponent(site.name)}`
+      );
     }
   }, []);
 
-  const handleCloseSite = useCallback(() => {
-    setViewingSite(null);
-    if (typeof window !== 'undefined' && window.location.hash.startsWith('#site/')) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-  }, []);
+  // When viewing a hosted HTML link, render ONLY the uploaded HTML — no Frost website at all
+  if (viewingSite) {
+    return <HostedSiteViewer site={viewingSite} />;
+  }
 
   return (
     <div className="frost-canvas-glow relative min-h-screen w-full overflow-x-hidden bg-[#060507] text-[#F5F2F3]">
@@ -191,13 +199,6 @@ export default function FrostApp() {
           </AnimatePresence>
         </main>
       </motion.div>
-
-      {/* Fullscreen Sandboxed Live Viewer for uploaded .frost.com links */}
-      <AnimatePresence>
-        {viewingSite && (
-          <HostedSiteViewer site={viewingSite} onClose={handleCloseSite} />
-        )}
-      </AnimatePresence>
     </div>
   );
 }

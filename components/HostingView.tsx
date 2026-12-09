@@ -32,7 +32,7 @@ interface PendingUpload {
   sizeBytes: number;
 }
 
-const HOST_DOMAIN = 'myfrost.netlify.app';
+const HOST_DOMAIN = 'myfrost.vercel.app';
 
 export default function HostingView({ onOpenSite }: HostingViewProps) {
   const [existingNames, setExistingNames] = useState<string[]>([]);

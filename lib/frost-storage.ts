@@ -1,7 +1,7 @@
 export interface HostedSite {
   id: string;
   name: string; // normalized subdomain e.g. "my-site"
-  url: string; // "my-site.myfrost.netlify.app"
+  url: string; // "my-site.myfrost.vercel.app"
   fileName: string;
   html: string;
   sizeBytes: number;
