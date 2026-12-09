@@ -1,12 +1,22 @@
 export interface HostedSite {
   id: string;
-  name: string; // normalized subdomain e.g. "my-site"
-  url: string; // "my-site.myfrost.vercel.app"
+  name: string; // normalized upload name e.g. "test"
+  url: string; // "https://myfrost.vercel.app/#site/test"
   fileName: string;
   html: string;
   sizeBytes: number;
   createdAt: number;
   expiresAt: number; // createdAt + 1 year
+}
+
+export const FROST_SITE_BASE_URL = 'https://myfrost.vercel.app/#site/';
+
+export function buildHostedUrl(name: string): string {
+  return `${FROST_SITE_BASE_URL}${encodeURIComponent(name)}`;
+}
+
+export function normalizeDisplayUrl(url: string): string {
+  return url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`;
 }
 
 const DB_NAME = 'frost_hosting_db';

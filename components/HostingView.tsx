@@ -14,9 +14,12 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  FROST_SITE_BASE_URL,
   ONE_YEAR_MS,
+  buildHostedUrl,
   formatBytes,
   getAllHostedSites,
+  normalizeDisplayUrl,
   sanitizeSubdomain,
   saveHostedSite,
   type HostedSite,
@@ -32,8 +35,6 @@ interface PendingUpload {
   sizeBytes: number;
 }
 
-const HOST_DOMAIN = 'myfrost.vercel.app';
-
 export default function HostingView({ onOpenSite }: HostingViewProps) {
   const [existingNames, setExistingNames] = useState<string[]>([]);
   const [pendingUpload, setPendingUpload] = useState<PendingUpload | null>(null);
@@ -46,7 +47,7 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Load existing upload names silently solely to enforce unique subdomain names
+  // Load existing upload names silently solely to enforce unique link names
   useEffect(() => {
     let active = true;
     getAllHostedSites().then((list) => {
@@ -60,6 +61,11 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
   }, []);
 
   const normalizedName = useMemo(() => sanitizeSubdomain(rawName), [rawName]);
+
+  const previewUrl = useMemo(
+    () => (normalizedName ? buildHostedUrl(normalizedName) : ''),
+    [normalizedName]
+  );
 
   const isDuplicateName = useMemo(() => {
     if (!normalizedName) return false;
@@ -125,10 +131,10 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
       return;
     }
 
+    const generatedUrl = buildHostedUrl(normalizedName);
+
     if (isDuplicateName) {
-      setUploadError(
-        `"${normalizedName}.${HOST_DOMAIN}" is already in use. Please choose another name.`
-      );
+      setUploadError(`"${generatedUrl}" is already in use. Please choose another name.`);
       return;
     }
 
@@ -138,7 +144,7 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
       const newSite: HostedSite = {
         id: `${normalizedName}-${createdAt}`,
         name: normalizedName,
-        url: `${normalizedName}.${HOST_DOMAIN}`,
+        url: generatedUrl,
         fileName: pendingUpload.fileName,
         html: pendingUpload.html,
         sizeBytes: pendingUpload.sizeBytes,
@@ -160,7 +166,7 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
 
   const handleCopyUrl = async (site: HostedSite) => {
     try {
-      await navigator.clipboard.writeText(`https://${site.url}`);
+      await navigator.clipboard.writeText(normalizeDisplayUrl(site.url));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -196,13 +202,13 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
           Host Your HTML Pages
         </h1>
         <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-[#A69B9F]">
-          Upload any HTML file, choose a unique name, and get your own{' '}
-          <span className="font-mono text-[#F5D0D5]">.{HOST_DOMAIN}</span> link. Each link stays
-          active for one year before deactivating automatically.
+          Upload any HTML file, choose a unique name, and get a direct link at{' '}
+          <span className="font-mono text-[#F5D0D5]">{FROST_SITE_BASE_URL}your-name</span>. Each
+          link stays active for one year before deactivating automatically.
         </p>
       </div>
 
-      {/* Centered Upload & Name Card (No Hosted Links List Section) */}
+      {/* Centered Upload & Name Card */}
       <div className="rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-6 sm:p-8 shadow-[0_18px_50px_-24px_rgba(239,35,60,0.42)]">
         <input
           ref={fileInputRef}
@@ -303,37 +309,37 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
                 </div>
               </div>
 
-              {/* Subdomain input */}
+              {/* Direct URL name input with https://myfrost.vercel.app/#site/ prefix */}
               <div>
                 <label
-                  htmlFor="frost-subdomain-input"
+                  htmlFor="frost-site-name-input"
                   className="block text-xs font-medium text-[#C8BEC2]"
                 >
                   Upload name
                 </label>
                 <div
-                  className={`mt-2 flex items-center overflow-hidden rounded-xl border bg-[#0B080A] transition-colors duration-400 focus-within:ring-2 ${
+                  className={`mt-2 flex flex-col sm:flex-row sm:items-center overflow-hidden rounded-xl border bg-[#0B080A] transition-colors duration-400 focus-within:ring-2 ${
                     isDuplicateName
                       ? 'border-[#FF4D60] focus-within:ring-[#FF4D60]/40'
                       : 'border-white/12 focus-within:border-[#EF233C]/65 focus-within:ring-[#EF233C]/30'
                   }`}
                 >
+                  <span className="flex h-10 sm:h-11 shrink-0 items-center border-b sm:border-b-0 sm:border-r border-white/10 bg-[#161014] px-3.5 font-mono text-xs text-[#FF6B7B] select-none">
+                    {FROST_SITE_BASE_URL}
+                  </span>
                   <input
-                    id="frost-subdomain-input"
+                    id="frost-site-name-input"
                     type="text"
                     value={rawName}
                     onChange={(e) => {
                       setRawName(e.target.value);
                       setUploadError(null);
                     }}
-                    placeholder="my-page"
+                    placeholder="test"
                     autoFocus
                     autoComplete="off"
                     className="h-11 min-w-0 flex-1 bg-transparent px-3.5 font-mono text-sm text-white placeholder:text-[#6B6065] focus:outline-none"
                   />
-                  <span className="flex h-11 shrink-0 items-center border-l border-white/10 bg-[#161014] px-3.5 font-mono text-xs sm:text-sm text-[#FF6B7B]">
-                    .{HOST_DOMAIN}
-                  </span>
                 </div>
 
                 {/* Live URL availability check */}
@@ -342,21 +348,17 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
                     isDuplicateName ? (
                       <div className="flex items-start gap-2 text-xs text-[#FF6B7B]">
                         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                        <span>
-                          <strong className="font-mono">
-                            {normalizedName}.{HOST_DOMAIN}
-                          </strong>{' '}
-                          already exists. Please choose another name.
+                        <span className="break-all">
+                          <strong className="font-mono">{previewUrl}</strong> already exists.
+                          Please choose another name.
                         </span>
                       </div>
                     ) : (
                       <div className="flex items-start gap-2 text-xs text-[#86EFAC]">
                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                        <span>
-                          <strong className="font-mono">
-                            {normalizedName}.{HOST_DOMAIN}
-                          </strong>{' '}
-                          is available · Active for 1 year
+                        <span className="break-all">
+                          <strong className="font-mono">{previewUrl}</strong> is available · Active
+                          for 1 year
                         </span>
                       </div>
                     )
@@ -399,12 +401,12 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
               className="mt-4 flex items-start gap-2 rounded-xl border border-[#EF233C]/40 bg-[#EF233C]/12 px-3.5 py-2.5 text-xs text-[#FFB3BC]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D60]" strokeWidth={2} />
-              <span>{uploadError}</span>
+              <span className="break-all">{uploadError}</span>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Generated Link Card (shown immediately after creating; not stored in any list section) */}
+        {/* Generated Link Card */}
         <AnimatePresence>
           {justCreated && !pendingUpload && (
             <motion.div
@@ -424,8 +426,8 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
                 onClick={() => onOpenSite(justCreated)}
                 className="mt-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0B080A] px-3.5 py-3 text-left transition-colors duration-400 hover:border-[#EF233C]/55"
               >
-                <span className="truncate font-mono text-sm text-[#FF6B7B] underline decoration-[#EF233C]/40 underline-offset-4">
-                  https://{justCreated.url}
+                <span className="truncate font-mono text-xs sm:text-sm text-[#FF6B7B] underline decoration-[#EF233C]/40 underline-offset-4">
+                  {normalizeDisplayUrl(justCreated.url)}
                 </span>
                 <ExternalLink className="h-4 w-4 shrink-0 text-[#FF4D60]" strokeWidth={1.9} />
               </button>
