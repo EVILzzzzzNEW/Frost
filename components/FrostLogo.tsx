@@ -11,7 +11,14 @@ export type MascotFace =
   | 'dizzy'
   | 'surprised'
   | 'sad'
-  | 'strain';
+  | 'strain'
+  | 'heartEyes'
+  | 'sleepy'
+  | 'sparkle'
+  | 'cool'
+  | 'chewing'
+  | 'yum'
+  | 'eager';
 
 interface FrostLogoProps {
   size?: number;
@@ -19,6 +26,7 @@ interface FrostLogoProps {
   lookX?: number;
   lookY?: number;
   blinking?: boolean;
+  wavingHand?: boolean;
   glowIntensity?: 'subtle' | 'normal' | 'strong';
   className?: string;
 }
@@ -43,6 +51,7 @@ export default function FrostLogo({
   lookX = 0,
   lookY = 0,
   blinking = false,
+  wavingHand = false,
   glowIntensity = 'normal',
   className = '',
 }: FrostLogoProps) {
@@ -50,6 +59,7 @@ export default function FrostLogo({
   const gradId = `frost-star-grad-${uid}`;
   const coreId = `frost-star-core-${uid}`;
   const sheenId = `frost-star-sheen-${uid}`;
+  const handGradId = `frost-hand-grad-${uid}`;
 
   const glowStyle =
     glowIntensity === 'strong'
@@ -63,7 +73,12 @@ export default function FrostLogo({
     face === 'joy' ||
     face === 'wink' ||
     face === 'tongue' ||
-    face === 'surprised';
+    face === 'surprised' ||
+    face === 'heartEyes' ||
+    face === 'sparkle' ||
+    face === 'chewing' ||
+    face === 'yum' ||
+    face === 'eager';
 
   const isSadMode = face === 'sad' || face === 'strain';
 
@@ -97,6 +112,12 @@ export default function FrostLogo({
           <stop offset="40%" stopColor="#FFFFFF" stopOpacity="0.06" />
           <stop offset="100%" stopColor="#000000" stopOpacity="0.12" />
         </linearGradient>
+
+        <linearGradient id={handGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FF8A80" />
+          <stop offset="55%" stopColor="#EF233C" />
+          <stop offset="100%" stopColor="#A40B1F" />
+        </linearGradient>
       </defs>
 
       {/* Main 4-pointed concave red star matching the Frost brand logo */}
@@ -118,6 +139,43 @@ export default function FrostLogo({
         stroke="rgba(255, 195, 195, 0.3)"
         strokeWidth="1.2"
       />
+
+      {/* Cute waving red hand on the right side (CSS keyframe animation, zero SSR mismatch) */}
+      {wavingHand && (
+        <g className="frost-hand-wave">
+          {/* Arm curving out from right flank */}
+          <path
+            d="M144 124 C156 121 168 111 174 96"
+            stroke={`url(#${handGradId})`}
+            strokeWidth="11"
+            strokeLinecap="round"
+            fill="none"
+          />
+          {/* Rounded mitten hand with cute thumb */}
+          <ellipse
+            cx="178"
+            cy="88"
+            rx="11"
+            ry="13"
+            transform="rotate(20 178 88)"
+            fill={`url(#${handGradId})`}
+            stroke="rgba(255, 200, 200, 0.45)"
+            strokeWidth="1.4"
+          />
+          <ellipse
+            cx="168"
+            cy="88"
+            rx="4.8"
+            ry="7"
+            transform="rotate(-28 168 88)"
+            fill={`url(#${handGradId})`}
+            stroke="rgba(255, 200, 200, 0.4)"
+            strokeWidth="1.1"
+          />
+          {/* Tiny soft highlight on palm */}
+          <circle cx="179" cy="84" r="3" fill="#FFD8C7" opacity="0.5" />
+        </g>
+      )}
 
       {/* Expressive Cute Face Layer — deterministic SVG CSS transitions (zero SSR hydration mismatch) */}
       {face !== 'none' && (
@@ -281,6 +339,185 @@ export default function FrostLogo({
                 <circle cx="113.6" cy="91" r="2.5" fill="#FFFFFF" />
 
                 <ellipse cx="100" cy="111" rx="4.8" ry="6" fill="#220308" />
+              </g>
+
+              {/* HEART EYES (LOVES FOOD / PETTING) */}
+              <g style={faceLayerStyle(face === 'heartEyes')}>
+                <path
+                  d="M84 102 C78 97 75 93 77.5 89.5 C79.5 87 82.8 88 84 91 C85.2 88 88.5 87 90.5 89.5 C93 93 90 97 84 102 Z"
+                  fill="#FFF0F3"
+                  stroke="#220308"
+                  strokeWidth="2.2"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M116 102 C110 97 107 93 109.5 89.5 C111.5 87 114.8 88 116 91 C117.2 88 120.5 87 122.5 89.5 C125 93 122 97 116 102 Z"
+                  fill="#FFF0F3"
+                  stroke="#220308"
+                  strokeWidth="2.2"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M90 108 Q100 118 110 108"
+                  stroke="#220308"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
+
+              {/* SLEEPY / COZY DOZING */}
+              <g style={faceLayerStyle(face === 'sleepy')}>
+                <path
+                  d="M77 96 Q84 101 91 96"
+                  stroke="#220308"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M109 96 Q116 101 123 96"
+                  stroke="#220308"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <ellipse cx="100" cy="110" rx="4" ry="4.5" fill="#220308" />
+                <text
+                  x="128"
+                  y="80"
+                  fill="#FFE4E8"
+                  fontSize="13"
+                  fontWeight="700"
+                  fontFamily="sans-serif"
+                >
+                  z
+                </text>
+                <text
+                  x="138"
+                  y="70"
+                  fill="#FFE4E8"
+                  fontSize="16"
+                  fontWeight="700"
+                  fontFamily="sans-serif"
+                  opacity="0.85"
+                >
+                  Z
+                </text>
+              </g>
+
+              {/* SPARKLE STARRY EYES */}
+              <g style={faceLayerStyle(face === 'sparkle')}>
+                <path
+                  d="M84 86 L86.4 92.6 L93 95 L86.4 97.4 L84 104 L81.6 97.4 L75 95 L81.6 92.6 Z"
+                  fill="#FFFBEB"
+                  stroke="#220308"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M116 86 L118.4 92.6 L125 95 L118.4 97.4 L116 104 L113.6 97.4 L107 95 L113.6 92.6 Z"
+                  fill="#FFFBEB"
+                  stroke="#220308"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M90 107 Q100 119 110 107"
+                  stroke="#220308"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
+
+              {/* COOL SHADES EMOTE */}
+              <g style={faceLayerStyle(face === 'cool')}>
+                <rect x="72" y="88" width="24" height="14" rx="5" fill="#140407" stroke="#FFE4E8" strokeWidth="1.8" />
+                <rect x="104" y="88" width="24" height="14" rx="5" fill="#140407" stroke="#FFE4E8" strokeWidth="1.8" />
+                <line x1="96" y1="93" x2="104" y2="93" stroke="#140407" strokeWidth="3.2" />
+                <line x1="77" y1="91" x2="82" y2="98" stroke="#FFFFFF" strokeWidth="2" opacity="0.55" strokeLinecap="round" />
+                <line x1="109" y1="91" x2="114" y2="98" stroke="#FFFFFF" strokeWidth="2" opacity="0.55" strokeLinecap="round" />
+                <path
+                  d="M93 110 Q101 115 110 108"
+                  stroke="#220308"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
+
+              {/* CHEWING FOOD FACE */}
+              <g style={faceLayerStyle(face === 'chewing')}>
+                <path
+                  d="M78 96 Q84 89 90 96"
+                  stroke="#220308"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M110 96 Q116 89 122 96"
+                  stroke="#220308"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                {/* Puffed chewing cheeks & cute munch mouth */}
+                <circle cx="80" cy="110" r="6" fill="#FF8FA3" opacity="0.7" />
+                <circle cx="120" cy="110" r="6" fill="#FF8FA3" opacity="0.7" />
+                <path
+                  d="M91 109 Q95.5 114 100 109 Q104.5 114 109 109"
+                  stroke="#220308"
+                  strokeWidth="3.4"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
+
+              {/* YUM / DELICIOUS LICKING LIPS */}
+              <g style={faceLayerStyle(face === 'yum')}>
+                <path
+                  d="M77 95 Q84 87 91 95"
+                  stroke="#220308"
+                  strokeWidth="3.8"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M109 95 Q116 87 123 95"
+                  stroke="#220308"
+                  strokeWidth="3.8"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M89 107 Q100 116 111 107"
+                  stroke="#220308"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <path
+                  d="M103 111 C106 119 113 117 110 109 Z"
+                  fill="#FF8FA3"
+                  stroke="#220308"
+                  strokeWidth="2"
+                />
+              </g>
+
+              {/* EAGER OPEN MOUTH WHEN FOOD HOVERS OVER FROST */}
+              <g style={faceLayerStyle(face === 'eager')}>
+                <ellipse cx="83" cy="92" rx="7" ry="8.5" fill="#220308" />
+                <circle cx="80.5" cy="88.8" r="2.8" fill="#FFFFFF" />
+                <circle cx="85.8" cy="95" r="1.4" fill="#FFFFFF" />
+
+                <ellipse cx="117" cy="92" rx="7" ry="8.5" fill="#220308" />
+                <circle cx="114.5" cy="88.8" r="2.8" fill="#FFFFFF" />
+                <circle cx="119.8" cy="95" r="1.4" fill="#FFFFFF" />
+
+                <ellipse cx="100" cy="112" rx="9" ry="10.5" fill="#220308" />
+                <ellipse cx="100" cy="117" rx="5.5" ry="4" fill="#FF8FA3" />
               </g>
             </>
           )}

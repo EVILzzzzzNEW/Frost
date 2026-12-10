@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLoginCode(code) {
+      return code is string && code.size() == 4 && code.matches('^[A-Z]{4}$');
+    }
+
+    function isValidUserId(uid) {
+      return uid is string && uid.size() == 4 && uid.matches('^[0-9]{4}$');
+    }
+
+    function isValidSiteSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 48 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isValidSubCodeId(code) {
+      return code is string && code.size() >= 4 && code.size() <= 24 && code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function isValidTier(tier) {
+      return tier is string && tier.size() <= 16 && tier in ['none', 'pro', 'premium'];
+    }
+
+    function isValidNameColor(color) {
+      return color is string && color.size() >= 1 && color.size() <= 32
+        && color in ['normal', 'pro-aura', 'solar-flare', 'glacier-prism', 'sakura-pulse', 'aurora-nova'];
+    }
+
+    function isValidBanner(banner) {
+      return banner is string && banner.size() >= 1 && banner.size() <= 32
+        && banner in ['none', 'pro-aura', 'crimson-eclipse', 'arctic-aurora', 'plasma-rose', 'gold-horizon'];
+    }
+
+    function isValidFoodQty(inv, key) {
+      return !(key in inv) || (inv[key] is int && inv[key] >= 0 && inv[key] <= 9999);
+    }
+
+    function isValidInventory(inv) {
+      return inv is map
+        && inv.keys().hasOnly([
+          'glacier-berry',
+          'snowflake-cookie',
+          'crimson-ramen',
+          'frosty-sundae',
+          'ember-pizza',
+          'royal-cake'
+        ])
+        && isValidFoodQty(inv, 'glacier-berry')
+        && isValidFoodQty(inv, 'snowflake-cookie')
+        && isValidFoodQty(inv, 'crimson-ramen')
+        && isValidFoodQty(inv, 'frosty-sundae')
+        && isValidFoodQty(inv, 'ember-pizza')
+        && isValidFoodQty(inv, 'royal-cake');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidFrostUser(data, loginCode) {
+      return data.keys().hasAll([
+          'loginCode', 'userId', 'name', 'snowflakes', 'feedStreak',
+          'lastFedDate', 'inventory', 'subscriptionTier', 'subscriptionExpiresAt',
+          'nameColor', 'banner', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'loginCode', 'userId', 'name', 'snowflakes', 'feedStreak',
+          'lastFedDate', 'inventory', 'subscriptionTier', 'subscriptionExpiresAt',
+          'nameColor', 'banner', 'createdAt', 'updatedAt'
+        ])
+        && isValidLoginCode(data.loginCode)
+        && data.loginCode == loginCode
+        && isValidUserId(data.userId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.snowflakes is int && data.snowflakes >= 0 && data.snowflakes <= 100000000
+        && data.feedStreak is int && data.feedStreak >= 0 && data.feedStreak <= 100000
+        && data.lastFedDate is string && data.lastFedDate.size() <= 16
+        && isValidInventory(data.inventory)
+        && isValidTier(data.subscriptionTier)
+        && data.subscriptionExpiresAt is int && data.subscriptionExpiresAt >= 0
+        && isValidNameColor(data.nameColor)
+        && isValidBanner(data.banner)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDirectoryEntry(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'name', 'subscriptionTier', 'subscriptionExpiresAt',
+          'nameColor', 'banner', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'subscriptionTier', 'subscriptionExpiresAt',
+          'nameColor', 'banner', 'updatedAt'
+        ])
+        && isValidUserId(data.userId)
+        && data.userId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && isValidTier(data.subscriptionTier)
+        && data.subscriptionExpiresAt is int && data.subscriptionExpiresAt >= 0
+        && isValidNameColor(data.nameColor)
+        && isValidBanner(data.banner)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInboxItem(data) {
+      return data.keys().hasAll([
+          'recipientUserId', 'senderUserId', 'senderName', 'senderNameColor',
+          'packAmount', 'claimed', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'recipientUserId', 'senderUserId', 'senderName', 'senderNameColor',
+          'packAmount', 'claimed', 'createdAt'
+        ])
+        && isValidUserId(data.recipientUserId)
+        && isValidUserId(data.senderUserId)
+        && data.recipientUserId != data.senderUserId
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40
+        && isValidNameColor(data.senderNameColor)
+        && data.packAmount is int && data.packAmount in [50, 100, 300, 500, 1000]
+        && data.claimed is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubscriptionCode(data, code) {
+      return data.keys().hasAll([
+          'code', 'tier', 'durationMs', 'durationLabel', 'used', 'usedByUserId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'tier', 'durationMs', 'durationLabel', 'used', 'usedByUserId', 'createdAt'
+        ])
+        && isValidSubCodeId(data.code)
+        && data.code == code
+        && data.tier is string && data.tier.size() <= 16 && data.tier in ['pro', 'premium']
+        && data.durationMs is int && data.durationMs >= 60000 && data.durationMs <= 315360000000
+        && data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 40
+        && data.used is bool
+        && data.usedByUserId is string && data.usedByUserId.size() <= 16
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHostedSite(data, siteName) {
+      return data.keys().hasAll([
+          'name', 'url', 'fileName', 'html', 'sizeBytes',
+          'ownerUserId', 'hideWatermark', 'createdAt', 'expiresAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'url', 'fileName', 'html', 'sizeBytes',
+          'ownerUserId', 'hideWatermark', 'createdAt', 'expiresAt'
+        ])
+        && isValidSiteSlug(data.name)
+        && data.name == siteName
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 160
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120
+        && data.html is string && data.html.size() >= 1 && data.html.size() <= 900000
+        && data.sizeBytes is int && data.sizeBytes >= 1 && data.sizeBytes <= 2000000
+        && data.ownerUserId is string && data.ownerUserId.size() <= 16
+        && data.hideWatermark is bool
+        && data.createdAt is int && data.createdAt > 0
+        && data.expiresAt is int && data.expiresAt > data.createdAt;
+    }
+
+    // --- Collection Rules ---
+
+    // Frost User Accounts (4-letter login code authentication)
+    match /frostUsers/{loginCode} {
+      allow get: if isValidLoginCode(loginCode);
+      allow list: if resource.data.loginCode is string && resource.data.loginCode.size() == 4;
+      allow create: if isValidLoginCode(loginCode)
+        && isValidFrostUser(incoming(), loginCode)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidLoginCode(loginCode)
+        && isValidFrostUser(incoming(), loginCode)
+        && incoming().loginCode == existing().loginCode
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Shop purchase / Pet feeding / Snowflake balance update
+          incoming().diff(existing()).affectedKeys().hasOnly(['snowflakes', 'inventory', 'feedStreak', 'lastFedDate', 'updatedAt']) ||
+          // Action: Subscription activation or expiration
+          incoming().diff(existing()).affectedKeys().hasOnly(['snowflakes', 'subscriptionTier', 'subscriptionExpiresAt', 'nameColor', 'banner', 'updatedAt']) ||
+          // Action: Account customization (name color / banner)
+          incoming().diff(existing()).affectedKeys().hasOnly(['nameColor', 'banner', 'updatedAt']) ||
+          // Action: Debug rename or snowflake grant
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'snowflakes', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // Public 4-digit User ID Lookup Directory (isolates loginCode from transfers)
+    match /frostUserDirectory/{userId} {
+      allow get: if isValidUserId(userId);
+      allow list: if false;
+      allow create: if isValidUserId(userId)
+        && isValidDirectoryEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidUserId(userId)
+        && isValidDirectoryEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'subscriptionTier', 'subscriptionExpiresAt', 'nameColor', 'banner', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Snowflake Pack Inbox
+    match /frostInbox/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.recipientUserId is string && resource.data.recipientUserId.size() == 4;
+      allow create: if isValidId(itemId)
+        && isValidInboxItem(incoming())
+        && incoming().claimed == false
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/frostUserDirectory/$(incoming().recipientUserId))
+        && exists(/databases/$(database)/documents/frostUserDirectory/$(incoming().senderUserId));
+      allow update: if isValidId(itemId)
+        && isValidInboxItem(incoming())
+        && existing().claimed == false
+        && incoming().claimed == true
+        && incoming().recipientUserId == existing().recipientUserId
+        && incoming().senderUserId == existing().senderUserId
+        && incoming().senderName == existing().senderName
+        && incoming().senderNameColor == existing().senderNameColor
+        && incoming().packAmount == existing().packAmount
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['claimed']);
+      allow delete: if false;
+    }
+
+    // Subscription Purchase Codes (single-use with terminal lock once used)
+    match /subscriptionCodes/{code} {
+      allow get: if isValidSubCodeId(code);
+      allow list: if resource.data.code is string && resource.data.code.size() >= 4;
+      allow create: if isValidSubCodeId(code)
+        && isValidSubscriptionCode(incoming(), code)
+        && incoming().used == false
+        && incoming().usedByUserId == ''
+        && incoming().createdAt == request.time;
+      allow update: if isValidSubCodeId(code)
+        && isValidSubscriptionCode(incoming(), code)
+        && existing().used == false
+        && incoming().used == true
+        && isValidUserId(incoming().usedByUserId)
+        && incoming().code == existing().code
+        && incoming().tier == existing().tier
+        && incoming().durationMs == existing().durationMs
+        && incoming().durationLabel == existing().durationLabel
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['used', 'usedByUserId']);
+      allow delete: if false;
+    }
+
+    // Hosted HTML Pages (single-doc lookup only to conserve quota)
+    match /hostedSites/{siteName} {
+      allow get: if isValidSiteSlug(siteName);
+      allow list: if false;
+      allow create: if isValidSiteSlug(siteName)
+        && isValidHostedSite(incoming(), siteName);
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

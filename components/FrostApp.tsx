@@ -6,16 +6,29 @@ import IntroOverlay from './IntroOverlay';
 import SnowCanvas from './SnowCanvas';
 import TopBar, { type FrostPage } from './TopBar';
 import MainHeroMascot from './MainHeroMascot';
+import AboutView from './AboutView';
 import NotFoundView from './NotFoundView';
 import HostingView from './HostingView';
 import SettingsView from './SettingsView';
 import HostedSiteViewer from './HostedSiteViewer';
+import LoginView from './LoginView';
+import AccountView from './AccountView';
+import InboxView from './InboxView';
+import DebugPanel from './DebugPanel';
+import { getSnowPreference, setSnowPreference } from '@/lib/frost-storage';
+import { getEffectiveTier } from '@/lib/frost-catalog';
 import {
-  getHostedSiteByName,
-  getSnowPreference,
-  setSnowPreference,
-  type HostedSite,
-} from '@/lib/frost-storage';
+  deactivateExpiredSubscription,
+  fetchHostedSiteByName,
+  getSavedSessionCode,
+  loginWithCode,
+  setSavedSessionCode,
+  subscribeToInbox,
+  subscribeToUser,
+  type CloudHostedSite,
+  type FrostUser,
+  type InboxPackItem,
+} from '@/lib/frost-db';
 
 export default function FrostApp() {
   const [introKey, setIntroKey] = useState(0);
@@ -24,10 +37,33 @@ export default function FrostApp() {
   const [snowTriggered, setSnowTriggered] = useState(false);
   const [snowEnabled, setSnowEnabled] = useState(true);
   const [activePage, setActivePage] = useState<FrostPage>('home');
-  const [viewingSite, setViewingSite] = useState<HostedSite | null>(null);
+  const [viewingSite, setViewingSite] = useState<CloudHostedSite | null>(null);
 
-  // Restore saved snow preference & sync URL hash for direct hosted HTML links
+  // Firebase User Session, Live Inbox & Secret Debug Panel State
+  const [sessionCode, setSessionCode] = useState<string | null>(null);
+  const [user, setUser] = useState<FrostUser | null>(null);
+  const [inboxItems, setInboxItems] = useState<InboxPackItem[]>([]);
+  const [debugOpen, setDebugOpen] = useState(false);
+
+  // Restore saved snow preference, saved login session, & sync URL hash for hosted HTML links
   useEffect(() => {
+    const restoreSession = async () => {
+      const savedCode = getSavedSessionCode();
+      if (savedCode) {
+        try {
+          const foundUser = await loginWithCode(savedCode);
+          if (foundUser) {
+            setSessionCode(foundUser.loginCode);
+            setUser(foundUser);
+          } else {
+            setSavedSessionCode(null);
+          }
+        } catch {
+          // Ignore transient offline error
+        }
+      }
+    };
+
     const syncFromHash = async () => {
       const savedSnow = getSnowPreference();
       setSnowEnabled(savedSnow);
@@ -35,7 +71,7 @@ export default function FrostApp() {
       const hash = window.location.hash;
       if (hash.startsWith('#site/')) {
         const sub = decodeURIComponent(hash.slice('#site/'.length));
-        const found = await getHostedSiteByName(sub);
+        const found = await fetchHostedSiteByName(sub);
         if (found) {
           setShowIntro(false);
           setMainVisible(true);
@@ -48,6 +84,7 @@ export default function FrostApp() {
       setViewingSite(null);
     };
 
+    void restoreSession();
     void syncFromHash();
     window.addEventListener('hashchange', syncFromHash);
     window.addEventListener('popstate', syncFromHash);
@@ -56,6 +93,48 @@ export default function FrostApp() {
       window.removeEventListener('popstate', syncFromHash);
     };
   }, []);
+
+  // Live Firestore listener for the logged-in user
+  useEffect(() => {
+    if (!sessionCode) return;
+    const unsub = subscribeToUser(sessionCode, (liveUser) => {
+      if (!liveUser) {
+        setUser(null);
+        setSessionCode(null);
+        setSavedSessionCode(null);
+        return;
+      }
+      setUser(liveUser);
+    });
+    return () => unsub();
+  }, [sessionCode]);
+
+  // Live Firestore listener for the logged-in user's Inbox
+  const currentUserId = user?.userId ?? '';
+  useEffect(() => {
+    if (!currentUserId) return;
+    const unsub = subscribeToInbox(currentUserId, (items) => {
+      setInboxItems(items);
+    });
+    return () => unsub();
+  }, [currentUserId]);
+
+  // Auto-deactivate expired subscription cleanly while logged in
+  const activeSubTier = user?.subscriptionTier ?? 'none';
+  const activeSubExpiresAt = user?.subscriptionExpiresAt ?? 0;
+  useEffect(() => {
+    if (!user || activeSubTier === 'none') return;
+
+    const checkExpiry = () => {
+      if (getEffectiveTier(activeSubTier, activeSubExpiresAt) === 'none') {
+        void deactivateExpiredSubscription(user);
+      }
+    };
+
+    checkExpiry();
+    const timer = window.setInterval(checkExpiry, 20000);
+    return () => window.clearInterval(timer);
+  }, [user, activeSubTier, activeSubExpiresAt]);
 
   const handleSnowStart = useCallback(() => {
     setSnowTriggered(true);
@@ -83,7 +162,7 @@ export default function FrostApp() {
     setShowIntro(true);
   }, []);
 
-  const handleOpenSite = useCallback((site: HostedSite) => {
+  const handleOpenSite = useCallback((site: CloudHostedSite) => {
     setViewingSite(site);
     if (typeof window !== 'undefined') {
       window.history.pushState(
@@ -94,7 +173,22 @@ export default function FrostApp() {
     }
   }, []);
 
-  // When viewing a hosted HTML link, render ONLY the uploaded HTML — no Frost website at all
+  const handleLoginSuccess = useCallback((loggedInUser: FrostUser) => {
+    setSavedSessionCode(loggedInUser.loginCode);
+    setSessionCode(loggedInUser.loginCode);
+    setUser(loggedInUser);
+    setActivePage('home');
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    setSavedSessionCode(null);
+    setSessionCode(null);
+    setUser(null);
+    setInboxItems([]);
+    setActivePage('home');
+  }, []);
+
+  // When viewing a hosted HTML link, render ONLY the uploaded HTML (+ bottom-left watermark unless Pro/Premium)
   if (viewingSite) {
     return <HostedSiteViewer site={viewingSite} />;
   }
@@ -123,7 +217,12 @@ export default function FrostApp() {
         transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 flex min-h-screen flex-col"
       >
-        <TopBar activePage={activePage} onNavigate={setActivePage} />
+        <TopBar
+          activePage={activePage}
+          onNavigate={setActivePage}
+          user={user}
+          unreadInboxCount={user ? inboxItems.length : 0}
+        />
 
         <main className="relative flex-1">
           <AnimatePresence mode="wait">
@@ -135,7 +234,7 @@ export default function FrostApp() {
                 exit={{ opacity: 0, y: -12, scale: 0.99 }}
                 transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               >
-                <MainHeroMascot />
+                <MainHeroMascot user={user} />
               </motion.div>
             )}
 
@@ -147,10 +246,7 @@ export default function FrostApp() {
                 exit={{ opacity: 0, y: -12, scale: 0.99 }}
                 transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               >
-                <NotFoundView
-                  sectionName="About"
-                  onReturnHome={() => setActivePage('home')}
-                />
+                <AboutView />
               </motion.div>
             )}
 
@@ -177,7 +273,7 @@ export default function FrostApp() {
                 exit={{ opacity: 0, y: -12, scale: 0.99 }}
                 transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               >
-                <HostingView onOpenSite={handleOpenSite} />
+                <HostingView user={user} onOpenSite={handleOpenSite} />
               </motion.div>
             )}
 
@@ -196,9 +292,62 @@ export default function FrostApp() {
                 />
               </motion.div>
             )}
+
+            {activePage === 'login' && (
+              <motion.div
+                key="page-login"
+                initial={{ opacity: 0, y: 16, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.99 }}
+                transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <LoginView
+                  onLoginSuccess={handleLoginSuccess}
+                  onOpenDebug={() => setDebugOpen(true)}
+                />
+              </motion.div>
+            )}
+
+            {activePage === 'account' && user && (
+              <motion.div
+                key="page-account"
+                initial={{ opacity: 0, y: 16, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.99 }}
+                transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <AccountView
+                  user={user}
+                  onLogout={handleLogout}
+                  onOpenDebug={() => setDebugOpen(true)}
+                />
+              </motion.div>
+            )}
+
+            {activePage === 'inbox' && user && (
+              <motion.div
+                key="page-inbox"
+                initial={{ opacity: 0, y: 16, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.99 }}
+                transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <InboxView user={user} items={inboxItems} />
+              </motion.div>
+            )}
           </AnimatePresence>
         </main>
       </motion.div>
+
+      {/* Secret Debug Panel Overlay (only opened via /debug in login input) */}
+      <AnimatePresence>
+        {debugOpen && (
+          <DebugPanel
+            currentUser={user}
+            onClose={() => setDebugOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

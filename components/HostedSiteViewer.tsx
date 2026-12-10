@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import FrostLogo from './FrostLogo';
 import {
   formatDateShort,
   isSiteExpired,
   normalizeDisplayUrl,
-  type HostedSite,
 } from '@/lib/frost-storage';
+import type { CloudHostedSite } from '@/lib/frost-db';
 
 interface HostedSiteViewerProps {
-  site: HostedSite;
+  site: CloudHostedSite;
 }
 
 export default function HostedSiteViewer({ site }: HostedSiteViewerProps) {
@@ -17,7 +18,6 @@ export default function HostedSiteViewer({ site }: HostedSiteViewerProps) {
 
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 30000);
-    // Prevent parent page scrollbars from interfering with the hosted HTML viewport
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -43,8 +43,6 @@ export default function HostedSiteViewer({ site }: HostedSiteViewerProps) {
     );
   }
 
-  // Uses fixed inset-0 + h-full w-full inside an exact viewport-fitted container
-  // so mobile browser bars and dynamic viewports never cut off the bottom of the page
   return (
     <div className="fixed inset-0 z-[100] h-full w-full overflow-hidden bg-white">
       <iframe
@@ -53,6 +51,16 @@ export default function HostedSiteViewer({ site }: HostedSiteViewerProps) {
         sandbox="allow-scripts allow-forms allow-modals allow-popups"
         className="block h-full w-full border-0 bg-white"
       />
+
+      {/* Bottom-left watermark with smiling red Frost logo — hidden automatically for Pro & Premium */}
+      {!site.hideWatermark && (
+        <div className="pointer-events-none fixed bottom-4 left-4 z-[110] flex select-none items-center gap-2 rounded-xl border border-[#EF233C]/35 bg-[#090609]/88 px-3 py-1.5 backdrop-blur-md shadow-[0_10px_28px_-8px_rgba(0,0,0,0.75)]">
+          <FrostLogo size={26} face="happy" glowIntensity="subtle" />
+          <span className="font-[var(--font-display)] text-xs font-semibold tracking-wide text-white">
+            Hosted with Frost
+          </span>
+        </div>
+      )}
     </div>
   );
 }

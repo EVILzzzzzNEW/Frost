@@ -11,6 +11,7 @@ import {
   FileCode2,
   Globe,
   RefreshCw,
+  ShieldCheck,
   Upload,
 } from 'lucide-react';
 import {
@@ -18,15 +19,20 @@ import {
   ONE_YEAR_MS,
   buildHostedUrl,
   formatBytes,
-  getAllHostedSites,
   normalizeDisplayUrl,
   sanitizeSubdomain,
-  saveHostedSite,
-  type HostedSite,
 } from '@/lib/frost-storage';
+import { getEffectiveTier } from '@/lib/frost-catalog';
+import {
+  checkHostedSiteNameTaken,
+  publishHostedSite,
+  type CloudHostedSite,
+  type FrostUser,
+} from '@/lib/frost-db';
 
 interface HostingViewProps {
-  onOpenSite: (site: HostedSite) => void;
+  user: FrostUser | null;
+  onOpenSite: (site: CloudHostedSite) => void;
 }
 
 interface PendingUpload {
@@ -35,30 +41,20 @@ interface PendingUpload {
   sizeBytes: number;
 }
 
-export default function HostingView({ onOpenSite }: HostingViewProps) {
-  const [existingNames, setExistingNames] = useState<string[]>([]);
+export default function HostingView({ user, onOpenSite }: HostingViewProps) {
   const [pendingUpload, setPendingUpload] = useState<PendingUpload | null>(null);
   const [rawName, setRawName] = useState('');
+  const [checkedResult, setCheckedResult] = useState<{
+    name: string;
+    taken: boolean;
+  } | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const [justCreated, setJustCreated] = useState<HostedSite | null>(null);
+  const [justCreated, setJustCreated] = useState<CloudHostedSite | null>(null);
   const [copied, setCopied] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  // Load existing upload names silently solely to enforce unique link names
-  useEffect(() => {
-    let active = true;
-    getAllHostedSites().then((list) => {
-      if (active) {
-        setExistingNames(list.map((s) => s.name.toLowerCase()));
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const normalizedName = useMemo(() => sanitizeSubdomain(rawName), [rawName]);
 
@@ -67,10 +63,41 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
     [normalizedName]
   );
 
-  const isDuplicateName = useMemo(() => {
-    if (!normalizedName) return false;
-    return existingNames.includes(normalizedName.toLowerCase());
-  }, [normalizedName, existingNames]);
+  const hasWatermarkFreeSub = useMemo(() => {
+    if (!user) return false;
+    return getEffectiveTier(user.subscriptionTier, user.subscriptionExpiresAt) !== 'none';
+  }, [user]);
+
+  const checkingName = Boolean(
+    normalizedName && checkedResult?.name !== normalizedName
+  );
+  const isDuplicateName = Boolean(
+    normalizedName && checkedResult?.name === normalizedName && checkedResult.taken
+  );
+
+  // Debounced availability check against Firestore + local storage
+  useEffect(() => {
+    if (!normalizedName) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const taken = await checkHostedSiteNameTaken(normalizedName);
+        if (!cancelled) {
+          setCheckedResult({ name: normalizedName, taken });
+        }
+      } catch {
+        if (!cancelled) {
+          setCheckedResult({ name: normalizedName, taken: false });
+        }
+      }
+    }, 260);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [normalizedName]);
 
   const readHtmlFile = (file: File) => {
     setUploadError(null);
@@ -133,38 +160,42 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
 
     const generatedUrl = buildHostedUrl(normalizedName);
 
-    if (isDuplicateName) {
-      setUploadError(`"${generatedUrl}" is already in use. Please choose another name.`);
-      return;
-    }
-
     setIsCreating(true);
     try {
+      const taken = await checkHostedSiteNameTaken(normalizedName);
+      if (taken) {
+        setCheckedResult({ name: normalizedName, taken: true });
+        setUploadError(`"${generatedUrl}" is already in use. Please choose another name.`);
+        setIsCreating(false);
+        return;
+      }
+
       const createdAt = Date.now();
-      const newSite: HostedSite = {
+      const newSite: CloudHostedSite = {
         id: `${normalizedName}-${createdAt}`,
         name: normalizedName,
         url: generatedUrl,
         fileName: pendingUpload.fileName,
         html: pendingUpload.html,
         sizeBytes: pendingUpload.sizeBytes,
+        ownerUserId: user?.userId ?? '',
+        hideWatermark: hasWatermarkFreeSub,
         createdAt,
         expiresAt: createdAt + ONE_YEAR_MS,
       };
 
-      await saveHostedSite(newSite);
-      setExistingNames((prev) => [...prev, normalizedName.toLowerCase()]);
+      await publishHostedSite(newSite);
       setJustCreated(newSite);
       setPendingUpload(null);
       setRawName('');
     } catch {
-      setUploadError('Unable to process this HTML file in browser storage. Try a smaller file.');
+      setUploadError('Unable to publish this HTML file right now. Try a smaller file.');
     } finally {
       setIsCreating(false);
     }
   };
 
-  const handleCopyUrl = async (site: HostedSite) => {
+  const handleCopyUrl = async (site: CloudHostedSite) => {
     try {
       await navigator.clipboard.writeText(normalizeDisplayUrl(site.url));
       setCopied(true);
@@ -187,13 +218,24 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
     >
       {/* Clean Page Header */}
       <div className="mb-9 border-b border-white/[0.08] pb-6">
-        <div className="flex items-center gap-2 text-xs text-[#E85D6E]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[#E85D6E]">
           <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
           <span>Frost Hosting</span>
           <span aria-hidden="true" className="text-white/25">
             ·
           </span>
           <span className="text-[#9E9397]">Unlimited links · 1-year lifespan</span>
+          {hasWatermarkFreeSub && (
+            <>
+              <span aria-hidden="true" className="text-white/25">
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1 text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Watermark-free enabled</span>
+              </span>
+            </>
+          )}
         </div>
         <h1
           className="mt-2 font-[var(--font-display)] text-3xl sm:text-4xl font-semibold tracking-tight text-white"
@@ -208,7 +250,7 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
         </p>
       </div>
 
-      {/* Centered Upload & Name Card */}
+      {/* Centered Upload & Name Card (NO saved Hosted Links list section) */}
       <div className="rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-6 sm:p-8 shadow-[0_18px_50px_-24px_rgba(239,35,60,0.42)]">
         <input
           ref={fileInputRef}
@@ -345,7 +387,9 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
                 {/* Live URL availability check */}
                 <div className="mt-2.5 min-h-[20px]">
                   {normalizedName ? (
-                    isDuplicateName ? (
+                    checkingName ? (
+                      <p className="text-xs text-[#9E9397]">Checking availability...</p>
+                    ) : isDuplicateName ? (
                       <div className="flex items-start gap-2 text-xs text-[#FF6B7B]">
                         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                         <span className="break-all">
@@ -373,12 +417,16 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
               {/* Submit Button */}
               <motion.button
                 type="submit"
-                disabled={!normalizedName || isDuplicateName || isCreating}
+                disabled={!normalizedName || isDuplicateName || checkingName || isCreating}
                 whileHover={
-                  !normalizedName || isDuplicateName || isCreating ? undefined : { y: -1 }
+                  !normalizedName || isDuplicateName || checkingName || isCreating
+                    ? undefined
+                    : { y: -1 }
                 }
                 whileTap={
-                  !normalizedName || isDuplicateName || isCreating ? undefined : { scale: 0.98 }
+                  !normalizedName || isDuplicateName || checkingName || isCreating
+                    ? undefined
+                    : { scale: 0.98 }
                 }
                 transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                 className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#EF233C] px-4 text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(239,35,60,0.75)] transition-all duration-500 hover:bg-[#FF2E47] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4D60]"
@@ -418,7 +466,10 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
             >
               <div className="flex items-center gap-2 text-xs font-medium text-[#86EFAC]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
-                <span>Your link is ready · Active for 1 year</span>
+                <span>
+                  Your link is ready · Active for 1 year
+                  {justCreated.hideWatermark ? ' · Watermark removed' : ''}
+                </span>
               </div>
 
               <button
@@ -443,7 +494,7 @@ export default function HostingView({ onOpenSite }: HostingViewProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleCopyUrl(justCreated)}
+                  onClick={() => void handleCopyUrl(justCreated)}
                   className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-4 text-xs font-medium text-[#E5DDE0] transition-colors duration-400 hover:border-[#EF233C]/45 hover:text-white"
                 >
                   {copied ? (

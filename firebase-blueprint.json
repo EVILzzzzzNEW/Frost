@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "FrostUser": {
+      "title": "FrostUser",
+      "description": "A registered Frost user account identified by a 4-letter uppercase login code and a 4-digit numeric user ID.",
+      "type": "object",
+      "properties": {
+        "loginCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[A-Z]{4}$",
+          "description": "4-letter uppercase login code used to sign in."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "description": "4-digit numeric user ID used to receive snowflake transfers."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Display name assigned in debug administration."
+        },
+        "snowflakes": {
+          "type": "number",
+          "description": "Current snowflake currency balance."
+        },
+        "feedStreak": {
+          "type": "number",
+          "description": "Consecutive daily feeding streak for the FROST pet."
+        },
+        "lastFedDate": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "ISO calendar date (YYYY-MM-DD) when FROST was last fed, or empty string."
+        },
+        "inventory": {
+          "type": "object",
+          "description": "Map of food item IDs to integer quantities owned by the user."
+        },
+        "subscriptionTier": {
+          "type": "string",
+          "enum": ["none", "pro", "premium"],
+          "maxLength": 16,
+          "description": "Current subscription tier."
+        },
+        "subscriptionExpiresAt": {
+          "type": "number",
+          "description": "Epoch milliseconds when the current subscription expires (0 if none)."
+        },
+        "nameColor": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Selected glowing name color style key."
+        },
+        "banner": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Selected glowing account banner style key."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "loginCode",
+        "userId",
+        "name",
+        "snowflakes",
+        "feedStreak",
+        "lastFedDate",
+        "inventory",
+        "subscriptionTier",
+        "subscriptionExpiresAt",
+        "nameColor",
+        "banner",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FrostUserDirectoryEntry": {
+      "title": "FrostUserDirectoryEntry",
+      "description": "Public recipient lookup record keyed by 4-digit userId so transfers never expose login codes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "description": "4-digit numeric user ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "User display name."
+        },
+        "subscriptionTier": {
+          "type": "string",
+          "enum": ["none", "pro", "premium"],
+          "maxLength": 16,
+          "description": "Current subscription tier."
+        },
+        "subscriptionExpiresAt": {
+          "type": "number",
+          "description": "Epoch milliseconds when subscription expires."
+        },
+        "nameColor": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Active glowing name color key."
+        },
+        "banner": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Active glowing banner key."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last sync."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "subscriptionTier",
+        "subscriptionExpiresAt",
+        "nameColor",
+        "banner",
+        "updatedAt"
+      ]
+    },
+    "FrostInboxItem": {
+      "title": "FrostInboxItem",
+      "description": "A snowflake gift pack sent from one Frost user to another.",
+      "type": "object",
+      "properties": {
+        "recipientUserId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "description": "Recipient 4-digit numeric user ID."
+        },
+        "senderUserId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "description": "Sender 4-digit numeric user ID."
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Sender display name at send time."
+        },
+        "senderNameColor": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Sender active glowing name color at send time."
+        },
+        "packAmount": {
+          "type": "number",
+          "enum": [50, 100, 300, 500, 1000],
+          "description": "Snowflake pack denomination."
+        },
+        "claimed": {
+          "type": "boolean",
+          "description": "Whether the recipient has opened and claimed this pack."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when sent."
+        }
+      },
+      "required": [
+        "recipientUserId",
+        "senderUserId",
+        "senderName",
+        "senderNameColor",
+        "packAmount",
+        "claimed",
+        "createdAt"
+      ]
+    },
+    "SubscriptionCode": {
+      "title": "SubscriptionCode",
+      "description": "A single-use purchase code granting Pro or Premium subscription for a configured duration.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Uppercase redemption code."
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["pro", "premium"],
+          "maxLength": 16,
+          "description": "Subscription tier granted by this code."
+        },
+        "durationMs": {
+          "type": "number",
+          "description": "Duration in milliseconds for which the subscription remains active."
+        },
+        "durationLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Human-readable duration label."
+        },
+        "used": {
+          "type": "boolean",
+          "description": "Whether the code has already been redeemed."
+        },
+        "usedByUserId": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "4-digit userId of the redeemer, or empty string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when generated."
+        }
+      },
+      "required": [
+        "code",
+        "tier",
+        "durationMs",
+        "durationLabel",
+        "used",
+        "usedByUserId",
+        "createdAt"
+      ]
+    },
+    "HostedSite": {
+      "title": "HostedSite",
+      "description": "An uploaded HTML file hosted under Frost with 1-year expiration.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Unique sanitized site slug."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Direct link URL."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Original HTML filename."
+        },
+        "html": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 900000,
+          "description": "Uploaded HTML document source."
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "File size in bytes."
+        },
+        "ownerUserId": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Uploader 4-digit userId if logged in, or empty string."
+        },
+        "hideWatermark": {
+          "type": "boolean",
+          "description": "True when uploaded by an active Pro or Premium subscriber."
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Epoch milliseconds when created."
+        },
+        "expiresAt": {
+          "type": "number",
+          "description": "Epoch milliseconds when link deactivates (1 year)."
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "fileName",
+        "html",
+        "sizeBytes",
+        "ownerUserId",
+        "hideWatermark",
+        "createdAt",
+        "expiresAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/frostUsers/{loginCode}": {
+      "schema": { "$ref": "#/entities/FrostUser" },
+      "description": "Frost user profiles keyed by 4-letter uppercase loginCode."
+    },
+    "/frostUserDirectory/{userId}": {
+      "schema": { "$ref": "#/entities/FrostUserDirectoryEntry" },
+      "description": "Public directory keyed by 4-digit userId for safe snowflake recipient lookup."
+    },
+    "/frostInbox/{itemId}": {
+      "schema": { "$ref": "#/entities/FrostInboxItem" },
+      "description": "Incoming snowflake packs delivered to users."
+    },
+    "/subscriptionCodes/{code}": {
+      "schema": { "$ref": "#/entities/SubscriptionCode" },
+      "description": "Single-use Pro and Premium subscription purchase codes."
+    },
+    "/hostedSites/{siteName}": {
+      "schema": { "$ref": "#/entities/HostedSite" },
+      "description": "Hosted HTML pages with 1-year expiration and watermark preference."
+    }
+  }
+}

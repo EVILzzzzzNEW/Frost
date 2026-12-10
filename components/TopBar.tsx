@@ -2,23 +2,53 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { FolderKanban, Globe, Info, Settings } from 'lucide-react';
+import {
+  FolderKanban,
+  Globe,
+  Inbox,
+  Info,
+  LogIn,
+  Settings,
+  User,
+} from 'lucide-react';
 import FrostLogo from './FrostLogo';
+import { GlowingName } from './GlowingName';
+import { getEffectiveNameColor } from '@/lib/frost-catalog';
+import type { FrostUser } from '@/lib/frost-db';
 
-export type FrostPage = 'home' | 'about' | 'projects' | 'hosting' | 'settings';
+export type FrostPage =
+  | 'home'
+  | 'about'
+  | 'projects'
+  | 'hosting'
+  | 'settings'
+  | 'login'
+  | 'account'
+  | 'inbox';
 
 interface TopBarProps {
   activePage: FrostPage;
   onNavigate: (page: FrostPage) => void;
+  user: FrostUser | null;
+  unreadInboxCount: number;
 }
 
-const NAV_ITEMS: { id: Exclude<FrostPage, 'home' | 'settings'>; label: string; icon: typeof Info }[] = [
+const NAV_ITEMS: {
+  id: 'about' | 'projects' | 'hosting';
+  label: string;
+  icon: typeof Info;
+}[] = [
   { id: 'about', label: 'About', icon: Info },
   { id: 'projects', label: 'Projects', icon: FolderKanban },
   { id: 'hosting', label: 'Hosting', icon: Globe },
 ];
 
-export default function TopBar({ activePage, onNavigate }: TopBarProps) {
+export default function TopBar({
+  activePage,
+  onNavigate,
+  user,
+  unreadInboxCount,
+}: TopBarProps) {
   const [jumpCount, setJumpCount] = useState(0);
 
   // Every 5 seconds the top-left red logo jumps, spins 360°, and lands back on the exact same spot
@@ -29,9 +59,17 @@ export default function TopBar({ activePage, onNavigate }: TopBarProps) {
     return () => window.clearInterval(timer);
   }, []);
 
+  const userColor = user
+    ? getEffectiveNameColor(
+        user.subscriptionTier,
+        user.subscriptionExpiresAt,
+        user.nameColor
+      )
+    : 'normal';
+
   return (
     <header className="sticky top-0 z-30 w-full border-b border-[#EF233C]/18 bg-[#080608]/80 backdrop-blur-xl shadow-[0_6px_32px_-12px_rgba(239,35,60,0.32)]">
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 sm:gap-8 px-4 sm:px-8">
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-2 sm:gap-6 px-3 sm:px-8">
         {/* Zone 1: Left top corner red Frost logo — jumps & spins every 5 seconds */}
         <motion.button
           type="button"
@@ -66,7 +104,7 @@ export default function TopBar({ activePage, onNavigate }: TopBarProps) {
         </motion.button>
 
         {/* Zone 2: Primary navigation buttons (About, Projects, Hosting) with SVG icons */}
-        <nav aria-label="Primary navigation" className="flex items-center gap-1 sm:gap-3">
+        <nav aria-label="Primary navigation" className="flex items-center gap-0.5 sm:gap-2">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activePage === item.id;
@@ -78,7 +116,7 @@ export default function TopBar({ activePage, onNavigate }: TopBarProps) {
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.97 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className={`relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 sm:px-4 text-sm font-medium whitespace-nowrap transition-colors duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
+                className={`relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
                   isActive
                     ? 'text-white'
                     : 'text-[#A89EA2] hover:text-[#F5F2F3]'
@@ -105,8 +143,8 @@ export default function TopBar({ activePage, onNavigate }: TopBarProps) {
           })}
         </nav>
 
-        {/* Zone 3: Settings button with SVG gear icon */}
-        <div className="flex shrink-0 items-center">
+        {/* Zone 3: Right actions — Settings + Login (or Inbox + Account when logged in) */}
+        <div className="flex shrink-0 items-center gap-2">
           <motion.button
             type="button"
             onClick={() => onNavigate('settings')}
@@ -114,7 +152,7 @@ export default function TopBar({ activePage, onNavigate }: TopBarProps) {
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.96 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className={`group relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 sm:px-4 text-sm font-medium whitespace-nowrap transition-all duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
+            className={`group relative flex h-10 w-10 md:w-auto shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border md:px-3 text-sm font-medium whitespace-nowrap transition-all duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
               activePage === 'settings'
                 ? 'border-[#EF233C]/50 bg-[#EF233C]/14 text-white shadow-[0_0_20px_-4px_rgba(239,35,60,0.55)]'
                 : 'border-white/10 bg-white/[0.03] text-[#C9C0C3] hover:border-[#EF233C]/35 hover:bg-[#EF233C]/10 hover:text-white'
@@ -127,13 +165,83 @@ export default function TopBar({ activePage, onNavigate }: TopBarProps) {
             >
               <Settings
                 className={`h-4 w-4 shrink-0 transition-transform duration-700 group-hover:rotate-45 ${
-                  activePage === 'settings' ? 'text-[#FF3B4E]' : 'text-[#C9C0C3] group-hover:text-[#FF3B4E]'
+                  activePage === 'settings'
+                    ? 'text-[#FF3B4E]'
+                    : 'text-[#C9C0C3] group-hover:text-[#FF3B4E]'
                 }`}
                 strokeWidth={1.9}
               />
             </motion.span>
-            <span className="hidden sm:inline">Settings</span>
+            <span className="hidden md:inline">Settings</span>
           </motion.button>
+
+          {!user ? (
+            <motion.button
+              type="button"
+              onClick={() => onNavigate('login')}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-all duration-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
+                activePage === 'login'
+                  ? 'bg-[#FF2E47] text-white shadow-[0_0_22px_-4px_rgba(239,35,60,0.85)]'
+                  : 'bg-[#EF233C] text-white shadow-[0_8px_24px_-8px_rgba(239,35,60,0.75)] hover:bg-[#FF2E47]'
+              }`}
+            >
+              <LogIn className="h-4 w-4 shrink-0" strokeWidth={2} />
+              <span>Login</span>
+            </motion.button>
+          ) : (
+            <>
+              <motion.button
+                type="button"
+                onClick={() => onNavigate('inbox')}
+                aria-label="Inbox"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                className={`relative flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-2.5 sm:px-3 text-sm font-medium whitespace-nowrap transition-all duration-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
+                  activePage === 'inbox'
+                    ? 'border-sky-400/55 bg-sky-500/16 text-white shadow-[0_0_20px_-4px_rgba(56,189,248,0.5)]'
+                    : 'border-white/10 bg-white/[0.03] text-[#C9C0C3] hover:border-sky-400/40 hover:bg-sky-500/10 hover:text-white'
+                }`}
+              >
+                <Inbox
+                  className={`h-4 w-4 shrink-0 ${
+                    activePage === 'inbox' ? 'text-sky-300' : 'text-[#C9C0C3]'
+                  }`}
+                  strokeWidth={1.9}
+                />
+                <span className="hidden sm:inline">Inbox</span>
+                {unreadInboxCount > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#EF233C] px-1.5 font-mono text-[11px] font-bold tabular-nums text-white shadow-[0_0_12px_rgba(239,35,60,0.8)]">
+                    {unreadInboxCount}
+                  </span>
+                )}
+              </motion.button>
+
+              <motion.button
+                type="button"
+                onClick={() => onNavigate('account')}
+                aria-label="Account"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                className={`flex h-10 max-w-[165px] shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold whitespace-nowrap transition-all duration-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
+                  activePage === 'account'
+                    ? 'border-[#EF233C]/55 bg-[#EF233C]/16 text-white shadow-[0_0_20px_-4px_rgba(239,35,60,0.55)]'
+                    : 'border-white/12 bg-white/[0.04] text-white hover:border-[#EF233C]/45 hover:bg-[#EF233C]/10'
+                }`}
+              >
+                <User className="h-4 w-4 shrink-0 text-[#FF4D60]" strokeWidth={2} />
+                <GlowingName
+                  name={user.name}
+                  colorId={userColor}
+                  className="truncate"
+                />
+              </motion.button>
+            </>
+          )}
         </div>
       </div>
     </header>
