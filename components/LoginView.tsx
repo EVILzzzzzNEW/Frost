@@ -11,6 +11,7 @@ import { loginWithCode, type FrostUser } from '@/lib/frost-db';
 interface LoginViewProps {
   onLoginSuccess: (user: FrostUser) => void;
   onOpenDebug: () => void;
+  isPhone?: boolean;
 }
 
 const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
@@ -18,6 +19,7 @@ const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
 export default function LoginView({
   onLoginSuccess,
   onOpenDebug,
+  isPhone = false,
 }: LoginViewProps) {
   const [inputValue, setInputValue] = useState('');
   const [checking, setChecking] = useState(false);
@@ -102,11 +104,15 @@ export default function LoginView({
   return (
     <section
       aria-label="Login to Frost"
-      className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-xl flex-col items-center justify-center px-4 sm:px-8 py-12"
+      className={
+        isPhone
+          ? 'mx-auto flex min-h-[calc(100dvh-7.5rem)] w-full max-w-xl flex-col items-center justify-center px-3.5 py-5'
+          : 'mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-xl flex-col items-center justify-center px-4 sm:px-8 py-12'
+      }
     >
-      <div className="w-full rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-7 sm:p-10 shadow-[0_24px_64px_-24px_rgba(239,35,60,0.45)]">
+      <div className="w-full rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-5 sm:p-10 shadow-[0_24px_64px_-24px_rgba(239,35,60,0.45)]">
         {/* Mascot Greeting Stage */}
-        <div className="relative flex flex-col items-center justify-center pt-4 pb-6">
+        <div className="relative flex flex-col items-center justify-center pt-2 pb-4 sm:pt-4 sm:pb-6">
           {/* Speech Bubble */}
           <AnimatePresence mode="wait">
             {!matchedUser ? (
@@ -152,7 +158,11 @@ export default function LoginView({
           </AnimatePresence>
 
           {/* Red Star Mascot + Jump-to-Click Green Checkmark */}
-          <div className="relative flex h-44 w-56 items-center justify-center">
+          <div
+            className={`relative flex items-center justify-center ${
+              isPhone ? 'h-36 w-48' : 'h-44 w-56'
+            }`}
+          >
             {/* Green Checkmark target that appears on success and gets clicked by Frost's jump */}
             <AnimatePresence>
               {matchedUser && (
@@ -210,7 +220,7 @@ export default function LoginView({
               className="flex items-center justify-center"
             >
               <FrostLogo
-                size={146}
+                size={isPhone ? 116 : 146}
                 face={matchedUser ? 'joy' : 'happy'}
                 wavingHand={!matchedUser}
                 glowIntensity="strong"

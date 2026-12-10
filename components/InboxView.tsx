@@ -63,10 +63,10 @@ export default function InboxView({ user, items }: InboxViewProps) {
   return (
     <section
       aria-label="Frost Inbox"
-      className="mx-auto w-full max-w-3xl px-4 sm:px-8 py-12 sm:py-16"
+      className="mx-auto w-full max-w-3xl px-3.5 sm:px-8 py-7 sm:py-16"
     >
       {/* Header */}
-      <div className="mb-8 flex items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
+      <div className="mb-6 sm:mb-8 flex flex-wrap items-end justify-between gap-3 sm:gap-4 border-b border-white/[0.08] pb-4 sm:pb-5">
         <div>
           <div className="flex items-center gap-2 text-xs text-sky-300">
             <Inbox className="h-3.5 w-3.5" strokeWidth={2} />
@@ -76,7 +76,7 @@ export default function InboxView({ user, items }: InboxViewProps) {
             </span>
             <span className="font-mono text-[#9E9397]">ID #{user.userId}</span>
           </div>
-          <h1 className="mt-1.5 font-[var(--font-display)] text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+          <h1 className="mt-1.5 font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-white">
             Snowflake Gifts
           </h1>
         </div>
@@ -113,18 +113,18 @@ export default function InboxView({ user, items }: InboxViewProps) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.94, y: -10 }}
                 transition={{ duration: 0.45, ease: SMOOTH_EASE }}
-                className="flex flex-col gap-4 rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-5 sm:flex-row sm:items-center sm:justify-between shadow-[0_14px_40px_-22px_rgba(239,35,60,0.45)]"
+                className="flex flex-col gap-3.5 sm:gap-4 rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between shadow-[0_14px_40px_-22px_rgba(239,35,60,0.45)]"
               >
-                <div className="flex items-center gap-4">
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#161015]">
-                    <SnowflakePackIcon amount={item.packAmount} size={68} />
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                  <div className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#161015]">
+                    <SnowflakePackIcon amount={item.packAmount} size={60} />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-1.5 font-mono text-xl font-bold tabular-nums text-white">
-                      <Snowflake className="h-5 w-5 text-sky-300" strokeWidth={2} />
-                      <span>+{item.packAmount.toLocaleString()} Snowflakes</span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 font-mono text-lg sm:text-xl font-bold tabular-nums text-white">
+                      <Snowflake className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-sky-300" strokeWidth={2} />
+                      <span className="truncate">+{item.packAmount.toLocaleString()} Snowflakes</span>
                     </div>
-                    <p className="mt-1 text-sm text-[#B8AEB2]">
+                    <p className="mt-1 text-xs sm:text-sm text-[#B8AEB2]">
                       From{' '}
                       <GlowingName
                         name={item.senderName}

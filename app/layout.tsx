@@ -1,5 +1,13 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: 'cover',
+  themeColor: '#060507',
+};
 
 export const metadata: Metadata = {
   title: 'Frost',
@@ -34,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body
         suppressHydrationWarning
-        className="min-h-screen bg-[#060507] text-[#F5F2F3] antialiased selection:bg-[#EF233C]/30 selection:text-white overflow-x-hidden"
+        className="min-h-dvh bg-[#060507] text-[#F5F2F3] antialiased selection:bg-[#EF233C]/30 selection:text-white overflow-x-hidden"
       >
         {children}
       </body>

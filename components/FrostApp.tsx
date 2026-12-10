@@ -15,6 +15,7 @@ import LoginView from './LoginView';
 import AccountView from './AccountView';
 import InboxView from './InboxView';
 import DebugPanel from './DebugPanel';
+import { useDeviceType } from '@/hooks/use-device';
 import { getSnowPreference, setSnowPreference } from '@/lib/frost-storage';
 import { getEffectiveTier } from '@/lib/frost-catalog';
 import {
@@ -31,6 +32,8 @@ import {
 } from '@/lib/frost-db';
 
 export default function FrostApp() {
+  const deviceType = useDeviceType();
+  const isPhone = deviceType === 'phone';
   const [introKey, setIntroKey] = useState(0);
   const [showIntro, setShowIntro] = useState(true);
   const [mainVisible, setMainVisible] = useState(false);
@@ -194,7 +197,10 @@ export default function FrostApp() {
   }
 
   return (
-    <div className="frost-canvas-glow relative min-h-screen w-full overflow-x-hidden bg-[#060507] text-[#F5F2F3]">
+    <div
+      data-device={deviceType}
+      className="frost-canvas-glow relative min-h-dvh w-full overflow-x-hidden bg-[#060507] text-[#F5F2F3]"
+    >
       {/* Falling snow starts from above right after the intro shake and can be toggled in Settings */}
       <SnowCanvas active={snowTriggered && snowEnabled} />
 
@@ -206,6 +212,7 @@ export default function FrostApp() {
             onSnowStart={handleSnowStart}
             onFadeStart={handleIntroFadeStart}
             onComplete={handleIntroComplete}
+            isPhone={isPhone}
           />
         )}
       </AnimatePresence>
@@ -215,16 +222,17 @@ export default function FrostApp() {
         initial={{ opacity: 0 }}
         animate={{ opacity: mainVisible ? 1 : 0 }}
         transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 flex min-h-screen flex-col"
+        className="relative z-10 flex min-h-dvh flex-col"
       >
         <TopBar
           activePage={activePage}
           onNavigate={setActivePage}
           user={user}
           unreadInboxCount={user ? inboxItems.length : 0}
+          isPhone={isPhone}
         />
 
-        <main className="relative flex-1">
+        <main className={`relative flex-1 ${isPhone ? 'pb-18' : ''}`}>
           <AnimatePresence mode="wait">
             {activePage === 'home' && (
               <motion.div
@@ -234,7 +242,7 @@ export default function FrostApp() {
                 exit={{ opacity: 0, y: -12, scale: 0.99 }}
                 transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               >
-                <MainHeroMascot user={user} />
+                <MainHeroMascot user={user} isPhone={isPhone} />
               </motion.div>
             )}
 
@@ -261,6 +269,7 @@ export default function FrostApp() {
                 <NotFoundView
                   sectionName="Projects"
                   onReturnHome={() => setActivePage('home')}
+                  isPhone={isPhone}
                 />
               </motion.div>
             )}
@@ -304,6 +313,7 @@ export default function FrostApp() {
                 <LoginView
                   onLoginSuccess={handleLoginSuccess}
                   onOpenDebug={() => setDebugOpen(true)}
+                  isPhone={isPhone}
                 />
               </motion.div>
             )}
@@ -320,6 +330,7 @@ export default function FrostApp() {
                   user={user}
                   onLogout={handleLogout}
                   onOpenDebug={() => setDebugOpen(true)}
+                  isPhone={isPhone}
                 />
               </motion.div>
             )}

@@ -22,6 +22,7 @@ import { buyFoodItem, feedFrostPet, type FrostUser } from '@/lib/frost-db';
 
 interface MainHeroMascotProps {
   user?: FrostUser | null;
+  isPhone?: boolean;
 }
 
 type TrickType =
@@ -78,7 +79,10 @@ const PARTICLE_VECTORS = [
   { dx: 66, dy: 60, rot: 32 },
 ];
 
-export default function MainHeroMascot({ user = null }: MainHeroMascotProps) {
+export default function MainHeroMascot({
+  user = null,
+  isPhone = false,
+}: MainHeroMascotProps) {
   const [face, setFace] = useState<MascotFace>('happy');
   const [waving, setWaving] = useState(false);
   const [look, setLook] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -656,11 +660,19 @@ export default function MainHeroMascot({ user = null }: MainHeroMascotProps) {
   return (
     <section
       aria-label={user ? 'FROST pet habitat' : 'Frost mascot'}
-      className="relative flex min-h-[calc(100vh-5rem)] w-full flex-col items-center justify-between overflow-hidden px-4 sm:px-8 py-6 sm:py-8"
+      className={`relative flex w-full flex-col items-center justify-between overflow-hidden ${
+        isPhone
+          ? 'min-h-[calc(100dvh-7.5rem)] px-3 py-3'
+          : 'min-h-[calc(100vh-5rem)] px-4 sm:px-8 py-6 sm:py-8'
+      }`}
     >
       {/* Top Pet Bar — ONLY shown when logged in! Logged-out main page stays 100% text-free */}
       {user ? (
-        <div className="z-20 flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+        <div
+          className={`z-20 flex w-full max-w-3xl flex-wrap items-center justify-between border-b border-white/[0.08] ${
+            isPhone ? 'gap-2 pb-3' : 'gap-3 pb-4'
+          }`}
+        >
           <div className="flex items-center gap-4">
             <h1 className="font-[var(--font-display)] text-xl sm:text-2xl font-bold tracking-wider text-white">
               FROST
@@ -855,7 +867,7 @@ export default function MainHeroMascot({ user = null }: MainHeroMascotProps) {
           >
             <motion.div animate={controls} className="bg-transparent">
               <FrostLogo
-                size={user ? 205 : 220}
+                size={isPhone ? (user ? 148 : 176) : user ? 205 : 220}
                 face={activeFace}
                 lookX={look.x}
                 lookY={look.y}

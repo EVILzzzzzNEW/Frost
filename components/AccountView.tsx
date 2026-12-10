@@ -51,6 +51,7 @@ interface AccountViewProps {
   user: FrostUser;
   onLogout: () => void;
   onOpenDebug?: () => void;
+  isPhone?: boolean;
 }
 
 const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
@@ -59,6 +60,7 @@ export default function AccountView({
   user,
   onLogout,
   onOpenDebug,
+  isPhone = false,
 }: AccountViewProps) {
   const [showCode, setShowCode] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
@@ -291,12 +293,12 @@ export default function AccountView({
   return (
     <section
       aria-label="Frost Account"
-      className="mx-auto w-full max-w-5xl space-y-8 px-4 sm:px-8 py-10 sm:py-14"
+      className="mx-auto w-full max-w-5xl space-y-6 sm:space-y-8 px-3.5 sm:px-8 py-6 sm:py-14"
     >
       {/* 1. Profile Hero Card with Active Animated Banner */}
       <AccountBannerBg
         bannerId={effectiveBanner}
-        className="rounded-2xl border border-[#EF233C]/25 p-6 sm:p-8 shadow-[0_24px_60px_-24px_rgba(239,35,60,0.45)]"
+        className="rounded-2xl border border-[#EF233C]/25 p-4 sm:p-8 shadow-[0_24px_60px_-24px_rgba(239,35,60,0.45)]"
       >
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-2">
@@ -350,9 +352,9 @@ export default function AccountView({
         </div>
 
         {/* Credentials Row: 4-Digit User ID + Hideable 4-Letter Login Code */}
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/12 bg-black/45 px-4 py-3 backdrop-blur-md">
-            <div>
+        <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-2.5 sm:gap-3 rounded-xl border border-white/12 bg-black/45 px-3.5 py-2.5 sm:px-4 sm:py-3 backdrop-blur-md">
+            <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-wider text-[#B8AEB2]">
                 User ID (For Receiving Snowflakes)
               </p>
@@ -363,7 +365,7 @@ export default function AccountView({
             <button
               type="button"
               onClick={() => void handleCopyText(user.userId, 'id')}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.06] px-3 text-xs font-medium text-white transition-colors hover:border-white/30"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.06] px-3 text-xs font-medium text-white transition-colors hover:border-white/30"
             >
               {copiedId ? (
                 <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -374,8 +376,8 @@ export default function AccountView({
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/12 bg-black/45 px-4 py-3 backdrop-blur-md">
-            <div>
+          <div className="flex items-center justify-between gap-2.5 sm:gap-3 rounded-xl border border-white/12 bg-black/45 px-3.5 py-2.5 sm:px-4 sm:py-3 backdrop-blur-md">
+            <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-wider text-[#B8AEB2]">
                 Login Code
               </p>
@@ -383,7 +385,7 @@ export default function AccountView({
                 {showCode ? user.loginCode : '••••'}
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowCode((v) => !v)}
@@ -442,10 +444,10 @@ export default function AccountView({
 
       {/* 2. Appearance Customization (ONLY visible when user has active Pro or Premium) */}
       {activeTier !== 'none' && (
-        <div className="rounded-2xl border border-white/10 bg-[#0F0B0D]/90 p-6 sm:p-8 space-y-6">
+        <div className="rounded-2xl border border-white/10 bg-[#0F0B0D]/90 p-4 sm:p-8 space-y-5 sm:space-y-6">
           <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
             <div className="flex items-center gap-2.5">
-              <Palette className="h-5 w-5 text-purple-400" strokeWidth={1.9} />
+              <Palette className="h-5 w-5 shrink-0 text-purple-400" strokeWidth={1.9} />
               <div>
                 <h2 className="font-[var(--font-display)] text-lg font-semibold text-white">
                   Name Color &amp; Account Banner
@@ -462,7 +464,7 @@ export default function AccountView({
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#B8AEB2]">
               Name Color Preview
             </h3>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-3">
               {unlockedColors.map((colorDef) => {
                 const selected = effectiveColor === colorDef.id;
                 return (
@@ -471,16 +473,16 @@ export default function AccountView({
                     type="button"
                     disabled={savingStyle}
                     onClick={() => void handleSelectNameColor(colorDef.id)}
-                    className={`flex cursor-pointer flex-col items-start justify-between rounded-xl border p-4 text-left transition-all duration-400 ${
+                    className={`flex cursor-pointer flex-col items-start justify-between rounded-xl border p-3 sm:p-4 text-left transition-all duration-400 ${
                       selected
                         ? 'border-emerald-400/70 bg-[#18121B] shadow-[0_0_24px_-8px_rgba(52,211,153,0.65)]'
                         : 'border-white/10 bg-[#0B080A] hover:border-white/25'
                     }`}
                   >
-                    <span className="truncate w-full font-[var(--font-display)] text-lg font-bold">
+                    <span className="truncate w-full font-[var(--font-display)] text-base sm:text-lg font-bold">
                       <GlowingName name={user.name} colorId={colorDef.id} />
                     </span>
-                    <div className="mt-2.5 flex w-full items-center justify-between text-[11px]">
+                    <div className="mt-2 sm:mt-2.5 flex w-full items-center justify-between text-[11px]">
                       <span className="text-[#A89EA2]">{colorDef.label}</span>
                       {selected && (
                         <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2.5} />
@@ -537,7 +539,7 @@ export default function AccountView({
       )}
 
       {/* 3. Transfer Snowflakes to Another User by 4-Digit User ID */}
-      <div className="rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-6 sm:p-8">
+      <div className="rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-4 sm:p-8">
         <div className="border-b border-white/[0.08] pb-4">
           <div className="flex items-center gap-2 text-xs text-sky-300">
             <Send className="h-3.5 w-3.5" strokeWidth={2} />
@@ -628,7 +630,7 @@ export default function AccountView({
         )}
 
         {/* 5 Snowflake Pack Cards (50, 100, 300, 500, 1000) */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-5 sm:mt-6 grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {SNOWFLAKE_PACKS.map((pack) => {
             const canAfford = user.snowflakes >= pack.amount;
             const canSend = Boolean(foundRecipient) && canAfford && sendingPack === null;
@@ -637,13 +639,13 @@ export default function AccountView({
             return (
               <div
                 key={pack.amount}
-                className={`flex flex-col items-center justify-between rounded-xl border p-4 text-center transition-all duration-400 ${
+                className={`flex flex-col items-center justify-between rounded-xl border p-3 sm:p-4 text-center transition-all duration-400 ${
                   canAfford
                     ? 'border-white/12 bg-[#140E13] hover:border-sky-400/45'
                     : 'border-white/6 bg-[#0B080A]/65 opacity-45'
                 }`}
               >
-                <SnowflakePackIcon amount={pack.amount} size={66} />
+                <SnowflakePackIcon amount={pack.amount} size={isPhone ? 54 : 66} />
                 <div className="mt-2">
                   <p className="font-mono text-base font-bold tabular-nums text-white">
                     {pack.amount.toLocaleString()}
@@ -689,7 +691,7 @@ export default function AccountView({
           <motion.div
             whileHover={{ y: -4 }}
             transition={{ duration: 0.45, ease: SMOOTH_EASE }}
-            className="frost-banner-animated frost-banner-pro-aura relative flex aspect-[9/16] w-full max-w-[300px] flex-col justify-between overflow-hidden rounded-3xl border border-emerald-400/50 p-6"
+            className="frost-banner-animated frost-banner-pro-aura relative flex aspect-[9/16] w-full max-w-[276px] sm:max-w-[300px] flex-col justify-between overflow-hidden rounded-3xl border border-emerald-400/50 p-5 sm:p-6"
           >
             <div>
               <div className="flex items-center justify-between">
@@ -764,7 +766,7 @@ export default function AccountView({
           <motion.div
             whileHover={{ y: -4 }}
             transition={{ duration: 0.45, ease: SMOOTH_EASE }}
-            className="frost-banner-animated frost-banner-plasma-rose relative flex aspect-[9/16] w-full max-w-[300px] flex-col justify-between overflow-hidden rounded-3xl border border-amber-300/55 p-6 shadow-[0_0_48px_-10px_rgba(244,114,182,0.58)]"
+            className="frost-banner-animated frost-banner-plasma-rose relative flex aspect-[9/16] w-full max-w-[276px] sm:max-w-[300px] flex-col justify-between overflow-hidden rounded-3xl border border-amber-300/55 p-5 sm:p-6 shadow-[0_0_48px_-10px_rgba(244,114,182,0.58)]"
           >
             <div>
               <div className="flex items-center justify-between">

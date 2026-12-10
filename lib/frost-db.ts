@@ -285,11 +285,46 @@ export async function createUserInDebug(rawName: string): Promise<FrostUser> {
 export async function listAllUsersInDebug(): Promise<FrostUser[]> {
   const path = 'frostUsers';
   try {
-    const snap = await getDocs(query(collection(db, 'frostUsers'), limit(100)));
-    return snap.docs.map((d) => mapUserDoc(d.data()));
+    const q = query(
+      collection(db, 'frostUsers'),
+      where('subscriptionTier', 'in', ['none', 'pro', 'premium']),
+      limit(500)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => mapUserDoc(d.data()))
+      .sort((a, b) => a.name.localeCompare(b.name));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
+}
+
+export function subscribeToAllUsersInDebug(
+  onUsers: (users: FrostUser[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const path = 'frostUsers';
+  const q = query(
+    collection(db, 'frostUsers'),
+    where('subscriptionTier', 'in', ['none', 'pro', 'premium']),
+    limit(500)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => mapUserDoc(d.data()))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      onUsers(list);
+    },
+    (error) => {
+      if (onError) {
+        onError(error);
+      } else {
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
+    }
+  );
 }
 
 export async function adminGiveSnowflakes(
@@ -579,7 +614,12 @@ export async function createSubscriptionCodeInDebug(
 export async function listSubscriptionCodesInDebug(): Promise<SubscriptionCodeRecord[]> {
   const path = 'subscriptionCodes';
   try {
-    const snap = await getDocs(query(collection(db, 'subscriptionCodes'), limit(60)));
+    const q = query(
+      collection(db, 'subscriptionCodes'),
+      where('tier', 'in', ['pro', 'premium']),
+      limit(100)
+    );
+    const snap = await getDocs(q);
     return snap.docs.map((d) => {
       const data = d.data();
       return {

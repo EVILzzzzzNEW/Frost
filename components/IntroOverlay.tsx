@@ -10,6 +10,7 @@ interface IntroOverlayProps {
   onSnowStart: () => void;
   onFadeStart?: () => void;
   onComplete: () => void;
+  isPhone?: boolean;
 }
 
 type IntroPhase = 'drop' | 'slide' | 'shake' | 'fadeout';
@@ -18,6 +19,7 @@ export default function IntroOverlay({
   onSnowStart,
   onFadeStart,
   onComplete,
+  isPhone = false,
 }: IntroOverlayProps) {
   const [phase, setPhase] = useState<IntroPhase>('drop');
 
@@ -74,7 +76,9 @@ export default function IntroOverlay({
             : { x: 0, y: 0 }
         }
         transition={{ duration: 0.52, ease: 'easeOut' }}
-        className="relative flex items-center justify-center scale-[0.74] sm:scale-100 bg-transparent"
+        className={`relative flex items-center justify-center bg-transparent ${
+          isPhone ? 'scale-[0.62]' : 'scale-[0.74] sm:scale-100'
+        }`}
       >
         <div className="flex items-center gap-4 sm:gap-5 bg-transparent">
           {/* Red logo spinning and falling down from above with no background */}

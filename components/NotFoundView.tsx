@@ -8,9 +8,14 @@ import FrostLogo, { type MascotFace } from './FrostLogo';
 interface NotFoundViewProps {
   sectionName: 'About' | 'Projects';
   onReturnHome: () => void;
+  isPhone?: boolean;
 }
 
-export default function NotFoundView({ sectionName, onReturnHome }: NotFoundViewProps) {
+export default function NotFoundView({
+  sectionName,
+  onReturnHome,
+  isPhone = false,
+}: NotFoundViewProps) {
   const [attemptKey, setAttemptKey] = useState(0);
   const [face, setFace] = useState<MascotFace>('sad');
   const [blinking, setBlinking] = useState(false);
@@ -54,9 +59,17 @@ export default function NotFoundView({ sectionName, onReturnHome }: NotFoundView
   return (
     <section
       aria-label={`${sectionName} not found`}
-      className="relative flex min-h-[calc(100vh-5rem)] w-full items-center justify-center px-6 py-16"
+      className={
+        isPhone
+          ? 'relative flex min-h-[calc(100dvh-7.5rem)] w-full items-center justify-center px-4 py-8'
+          : 'relative flex min-h-[calc(100vh-5rem)] w-full items-center justify-center px-6 py-16'
+      }
     >
-      <div className="mx-auto flex max-w-2xl flex-col items-center gap-10 sm:flex-row sm:items-center sm:gap-12">
+      <div
+        className={`mx-auto flex max-w-2xl flex-col items-center sm:flex-row sm:items-center sm:gap-12 ${
+          isPhone ? 'gap-6' : 'gap-10'
+        }`}
+      >
         {/* Left: Red logo with cute sad face attempting to jump every 4 seconds and failing */}
         <div className="relative flex shrink-0 flex-col items-center bg-transparent">
           <motion.div
@@ -82,7 +95,7 @@ export default function NotFoundView({ sectionName, onReturnHome }: NotFoundView
             className="relative z-10 bg-transparent"
           >
             <FrostLogo
-              size={152}
+              size={isPhone ? 124 : 152}
               face={face}
               blinking={blinking && face === 'sad'}
               glowIntensity="normal"

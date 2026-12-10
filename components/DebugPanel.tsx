@@ -1,14 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  AlertCircle,
   Check,
   Copy,
   Crown,
   Edit3,
+  KeyRound,
   Plus,
   RefreshCw,
+  Search,
   Snowflake,
   Sparkles,
   Terminal,
@@ -30,6 +33,7 @@ import {
   createUserInDebug,
   listAllUsersInDebug,
   listSubscriptionCodesInDebug,
+  subscribeToAllUsersInDebug,
   type FrostUser,
   type SubscriptionCodeRecord,
 } from '@/lib/frost-db';
@@ -53,8 +57,10 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
   const [users, setUsers] = useState<FrostUser[]>([]);
   const [subCodes, setSubCodes] = useState<SubscriptionCodeRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [userSearch, setUserSearch] = useState('');
 
   // Add user form
   const [newUserName, setNewUserName] = useState('');
@@ -91,6 +97,7 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
 
   const refreshAll = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [userList, codeList] = await Promise.all([
         listAllUsersInDebug(),
@@ -98,6 +105,8 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
       ]);
       setUsers(userList);
       setSubCodes(codeList);
+    } catch {
+      setLoadError('Unable to load users from database. Please try refreshing.');
     } finally {
       setLoading(false);
     }
@@ -105,19 +114,46 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listAllUsersInDebug(), listSubscriptionCodesInDebug()])
-      .then(([userList, codeList]) => {
+
+    const unsubUsers = subscribeToAllUsersInDebug(
+      (liveUsers) => {
         if (!active) return;
-        setUsers(userList);
+        setUsers(liveUsers);
+        setLoadError(null);
+        setLoading(false);
+      },
+      () => {
+        if (!active) return;
+        setLoadError('Unable to load registered users right now.');
+        setLoading(false);
+      }
+    );
+
+    listSubscriptionCodesInDebug()
+      .then((codeList) => {
+        if (!active) return;
         setSubCodes(codeList);
       })
-      .finally(() => {
-        if (active) setLoading(false);
+      .catch(() => {
+        // Ignore transient error; refresh button retries
       });
+
     return () => {
       active = false;
+      unsubUsers();
     };
   }, []);
+
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        u.name.toLowerCase().includes(q) ||
+        u.loginCode.toLowerCase().includes(q) ||
+        u.userId.includes(q)
+    );
+  }, [users, userSearch]);
 
   const copyValue = async (key: string, text: string) => {
     try {
@@ -246,39 +282,40 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Frost Debug Console"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-6 backdrop-blur-md"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 10 }}
         transition={{ duration: 0.45, ease: SMOOTH_EASE }}
-        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#EF233C]/35 bg-[#0B080B] shadow-[0_32px_90px_-16px_rgba(239,35,60,0.55)]"
+        className="flex max-h-[90dvh] sm:max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#EF233C]/35 bg-[#0B080B] shadow-[0_32px_90px_-16px_rgba(239,35,60,0.55)]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 bg-[#120C10] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#EF233C]/35 bg-[#EF233C]/15 text-[#FF4D60]">
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#120C10] px-3.5 py-3 sm:px-5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#EF233C]/35 bg-[#EF233C]/15 text-[#FF4D60]">
               <Terminal className="h-4 w-4" strokeWidth={2} />
             </div>
-            <div>
-              <h2 className="font-[var(--font-display)] text-lg font-semibold text-white">
+            <div className="min-w-0">
+              <h2 className="truncate font-[var(--font-display)] text-base sm:text-lg font-semibold text-white">
                 Frost Debug Panel
               </h2>
-              <p className="text-xs text-[#9E9397]">
+              <p className="truncate text-[11px] sm:text-xs text-[#9E9397]">
                 Live Firestore user management, snowflakes &amp; subscription codes
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => void refreshAll()}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 text-xs font-medium text-[#D8CFD2] transition-colors hover:border-[#EF233C]/45 hover:text-white"
+              aria-label="Refresh users and codes"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 sm:px-3 text-xs font-medium text-[#D8CFD2] transition-colors hover:border-[#EF233C]/45 hover:text-white"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={2} />
-              <span>Refresh</span>
+              <span className="hidden sm:inline">Refresh</span>
             </button>
             <button
               type="button"
@@ -293,17 +330,17 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
 
         {/* Status Toast */}
         {statusMsg && (
-          <div className="border-b border-emerald-400/25 bg-emerald-500/12 px-5 py-2.5 text-xs font-medium text-emerald-300">
+          <div className="border-b border-emerald-400/25 bg-emerald-500/12 px-4 sm:px-5 py-2.5 text-xs font-medium text-emerald-300">
             {statusMsg}
           </div>
         )}
 
         {/* Scrollable Content */}
-        <div className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
+        <div className="flex-1 space-y-4 sm:space-y-6 overflow-y-auto p-3.5 sm:p-6">
           {/* Top Grid: Create User + Own Snowflakes + Subscription Code Generator */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
             {/* Add User Card */}
-            <div className="rounded-xl border border-white/10 bg-[#130E12] p-5">
+            <div className="rounded-xl border border-white/10 bg-[#130E12] p-3.5 sm:p-5">
               <div className="flex items-center gap-2 text-sm font-semibold text-white">
                 <UserPlus className="h-4 w-4 text-[#FF4D60]" strokeWidth={2} />
                 <span>Add New User</span>
@@ -391,7 +428,7 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
             </div>
 
             {/* Subscription Purchase Code Generator */}
-            <div className="rounded-xl border border-white/10 bg-[#130E12] p-5">
+            <div className="rounded-xl border border-white/10 bg-[#130E12] p-3.5 sm:p-5">
               <div className="flex items-center gap-2 text-sm font-semibold text-white">
                 <Crown className="h-4 w-4 text-purple-400" strokeWidth={2} />
                 <span>Create Subscription Purchase Code</span>
@@ -550,27 +587,54 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
             </div>
           </div>
 
-          {/* Bottom Section: Active Users List */}
-          <div className="rounded-xl border border-white/10 bg-[#130E12] p-5">
-            <div className="mb-4 flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+          {/* Bottom Section: Active Users List — All Registered Login Codes & User Names */}
+          <div className="rounded-xl border border-white/10 bg-[#130E12] p-3.5 sm:p-5">
+            <div className="mb-4 flex flex-col gap-3 border-b border-white/10 pb-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-[#FF4D60]" strokeWidth={2} />
                 <h3 className="font-[var(--font-display)] text-base font-semibold text-white">
                   Active Users ({users.length})
                 </h3>
+                <span className="text-xs text-[#8F8489]">
+                  · All registered login codes &amp; names
+                </span>
               </div>
-              <span className="text-xs text-[#8F8489]">
-                Give/set snowflakes or rename users here
-              </span>
+
+              {users.length > 0 && (
+                <div className="relative w-full sm:w-56">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#7F757A]"
+                    strokeWidth={2}
+                  />
+                  <input
+                    type="text"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Filter name, code, ID..."
+                    className="h-8 w-full rounded-lg border border-white/12 bg-[#09070A] pr-3 pl-8 text-xs text-white placeholder:text-[#665C61] focus:border-[#EF233C]/60 focus:outline-none"
+                  />
+                </div>
+              )}
             </div>
 
-            {users.length === 0 ? (
+            {loadError && (
+              <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#EF233C]/40 bg-[#EF233C]/12 px-3.5 py-2.5 text-xs text-[#FFB3BC]">
+                <AlertCircle className="h-4 w-4 shrink-0 text-[#FF4D60]" />
+                <span>{loadError}</span>
+              </div>
+            )}
+
+            {filteredUsers.length === 0 ? (
               <p className="py-8 text-center text-sm text-[#8E8388]">
-                {loading ? 'Loading active users...' : 'No active users yet. Create one above.'}
+                {loading
+                  ? 'Loading all registered users...'
+                  : users.length === 0
+                    ? 'No registered users yet. Create one above.'
+                    : 'No users match your search.'}
               </p>
             ) : (
               <div className="space-y-3">
-                {users.map((u) => {
+                {filteredUsers.map((u) => {
                   const activeTier = getEffectiveTier(
                     u.subscriptionTier,
                     u.subscriptionExpiresAt
@@ -586,43 +650,61 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
                   return (
                     <div
                       key={u.loginCode}
-                      className="rounded-xl border border-white/10 bg-[#0A070B] p-4"
+                      className="rounded-xl border border-white/10 bg-[#0A070B] p-3 sm:p-4"
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        {/* User Identity */}
-                        <div className="min-w-0 space-y-1">
+                        {/* User Name + Prominent Registered Login Code */}
+                        <div className="min-w-0 space-y-2">
                           {isEditing ? (
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <input
                                 type="text"
                                 value={renameValue}
                                 onChange={(e) => setRenameValue(e.target.value)}
                                 maxLength={40}
-                                className="h-8 rounded-md border border-[#EF233C]/60 bg-[#140E13] px-2.5 text-sm text-white focus:outline-none"
+                                className="h-8 min-w-0 flex-1 rounded-md border border-[#EF233C]/60 bg-[#140E13] px-2.5 text-sm text-white focus:outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => void handleSaveRename(u)}
                                 disabled={isBusy}
-                                className="h-8 cursor-pointer rounded-md bg-emerald-600 px-2.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                                className="h-8 shrink-0 cursor-pointer rounded-md bg-emerald-600 px-2.5 text-xs font-semibold text-white hover:bg-emerald-500"
                               >
                                 Save
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingCode(null)}
-                                className="h-8 cursor-pointer rounded-md border border-white/12 px-2.5 text-xs text-[#B8AEB2] hover:text-white"
+                                className="h-8 shrink-0 cursor-pointer rounded-md border border-white/12 px-2.5 text-xs text-[#B8AEB2] hover:text-white"
                               >
                                 Cancel
                               </button>
                             </div>
                           ) : (
                             <div className="flex flex-wrap items-center gap-2.5">
+                              {/* Prominent Copyable 4-Letter Login Code */}
+                              <button
+                                type="button"
+                                onClick={() => void copyValue(`u-${u.loginCode}`, u.loginCode)}
+                                title="Copy login code"
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#EF233C]/40 bg-[#EF233C]/14 px-2.5 py-1 font-mono text-xs font-bold tracking-[0.2em] text-[#FFD1D7] transition-colors hover:border-[#EF233C]/70 hover:bg-[#EF233C]/22 hover:text-white"
+                              >
+                                <KeyRound className="h-3 w-3 shrink-0 text-[#FF596E]" />
+                                <span>{u.loginCode}</span>
+                                {copiedKey === `u-${u.loginCode}` ? (
+                                  <Check className="h-3 w-3 text-emerald-400" />
+                                ) : (
+                                  <Copy className="h-3 w-3 opacity-75" />
+                                )}
+                              </button>
+
+                              {/* User Name */}
                               <GlowingName
                                 name={u.name}
                                 colorId={activeColor}
                                 className="font-[var(--font-display)] text-base font-semibold"
                               />
+
                               <button
                                 type="button"
                                 onClick={() => {
@@ -635,6 +717,7 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
                                 <Edit3 className="h-3 w-3" />
                                 <span>Rename</span>
                               </button>
+
                               {activeTier !== 'none' && (
                                 <span className="font-mono text-[11px] font-semibold uppercase text-purple-300">
                                   · {activeTier} ({formatSubscriptionRemaining(u.subscriptionExpiresAt)})
@@ -644,18 +727,6 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
                           )}
 
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#9E9397]">
-                            <button
-                              type="button"
-                              onClick={() => void copyValue(`u-${u.loginCode}`, u.loginCode)}
-                              className="inline-flex cursor-pointer items-center gap-1 font-mono text-[#F5D0D5] hover:text-white"
-                            >
-                              <span>Login: {u.loginCode}</span>
-                              {copiedKey === `u-${u.loginCode}` ? (
-                                <Check className="h-3 w-3 text-emerald-400" />
-                              ) : (
-                                <Copy className="h-3 w-3" />
-                              )}
-                            </button>
                             <span className="font-mono tabular-nums">ID: #{u.userId}</span>
                             <span className="font-mono tabular-nums text-sky-300">
                               {u.snowflakes.toLocaleString()} snowflakes

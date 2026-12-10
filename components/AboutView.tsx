@@ -34,14 +34,14 @@ export default function AboutView() {
   return (
     <section
       aria-label="About Seitaro and Mark"
-      className="mx-auto w-full max-w-5xl px-4 sm:px-8 py-12 sm:py-16"
+      className="mx-auto w-full max-w-5xl px-3.5 sm:px-8 py-7 sm:py-16"
     >
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.75, ease: SMOOTH_EASE }}
-        className="mb-10 border-b border-white/[0.08] pb-7"
+        className="mb-7 sm:mb-10 border-b border-white/[0.08] pb-5 sm:pb-7"
       >
         <div className="flex items-center gap-2 text-xs text-[#E85D6E]">
           <Users className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
@@ -53,7 +53,7 @@ export default function AboutView() {
         </div>
 
         <h1
-          className="mt-2 font-[var(--font-display)] text-3xl sm:text-4xl font-semibold tracking-tight text-white"
+          className="mt-2 font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-white"
           style={{ textWrap: 'balance' }}
         >
           Seitaro &amp; Mark
@@ -61,7 +61,7 @@ export default function AboutView() {
       </motion.div>
 
       {/* Two-Column Editorial Cards */}
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 items-stretch">
+      <div className="grid grid-cols-1 gap-5 sm:gap-8 md:grid-cols-2 items-stretch">
         {CREATORS.map((person, index) => {
           const Icon = person.icon;
           return (
@@ -75,7 +75,7 @@ export default function AboutView() {
                 ease: SMOOTH_EASE,
               }}
               whileHover={{ y: -3 }}
-              className="flex flex-col rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-7 sm:p-8 shadow-[0_18px_50px_-24px_rgba(239,35,60,0.42)] transition-colors duration-500 hover:border-[#EF233C]/42"
+              className="flex flex-col rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-5 sm:p-8 shadow-[0_18px_50px_-24px_rgba(239,35,60,0.42)] transition-colors duration-500 hover:border-[#EF233C]/42"
             >
               <div className="flex items-center gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#EF233C]/30 bg-[#EF233C]/12 text-[#FF4D60] shadow-[0_0_24px_-6px_rgba(239,35,60,0.6)]">

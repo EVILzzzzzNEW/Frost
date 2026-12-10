@@ -214,10 +214,10 @@ export default function HostingView({ user, onOpenSite }: HostingViewProps) {
   return (
     <section
       aria-label="Frost HTML Hosting"
-      className="mx-auto w-full max-w-2xl px-4 sm:px-8 py-12 sm:py-16"
+      className="mx-auto w-full max-w-2xl px-3.5 sm:px-8 py-7 sm:py-16"
     >
       {/* Clean Page Header */}
-      <div className="mb-9 border-b border-white/[0.08] pb-6">
+      <div className="mb-6 sm:mb-9 border-b border-white/[0.08] pb-5 sm:pb-6">
         <div className="flex flex-wrap items-center gap-2 text-xs text-[#E85D6E]">
           <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
           <span>Frost Hosting</span>
@@ -238,20 +238,20 @@ export default function HostingView({ user, onOpenSite }: HostingViewProps) {
           )}
         </div>
         <h1
-          className="mt-2 font-[var(--font-display)] text-3xl sm:text-4xl font-semibold tracking-tight text-white"
+          className="mt-2 font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-white"
           style={{ textWrap: 'balance' }}
         >
           Host Your HTML Pages
         </h1>
         <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-[#A69B9F]">
           Upload any HTML file, choose a unique name, and get a direct link at{' '}
-          <span className="font-mono text-[#F5D0D5]">{FROST_SITE_BASE_URL}your-name</span>. Each
+          <span className="break-all font-mono text-[#F5D0D5]">{FROST_SITE_BASE_URL}your-name</span>. Each
           link stays active for one year before deactivating automatically.
         </p>
       </div>
 
       {/* Centered Upload & Name Card (NO saved Hosted Links list section) */}
-      <div className="rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-6 sm:p-8 shadow-[0_18px_50px_-24px_rgba(239,35,60,0.42)]">
+      <div className="rounded-2xl border border-[#EF233C]/22 bg-[#0F0B0D]/90 p-4 sm:p-8 shadow-[0_18px_50px_-24px_rgba(239,35,60,0.42)]">
         <input
           ref={fileInputRef}
           type="file"
@@ -292,7 +292,7 @@ export default function HostingView({ user, onOpenSite }: HostingViewProps) {
                 }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
-                className={`group flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-all duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
+                className={`group flex min-h-[185px] sm:min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 sm:px-6 py-6 sm:py-8 text-center transition-all duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
                   isDragging
                     ? 'border-[#FF3B4E] bg-[#EF233C]/14 shadow-[0_0_32px_-8px_rgba(239,35,60,0.6)]'
                     : 'border-[#EF233C]/30 bg-[#151013]/80 hover:border-[#EF233C]/60 hover:bg-[#191216]'
@@ -366,7 +366,7 @@ export default function HostingView({ user, onOpenSite }: HostingViewProps) {
                       : 'border-white/12 focus-within:border-[#EF233C]/65 focus-within:ring-[#EF233C]/30'
                   }`}
                 >
-                  <span className="flex h-10 sm:h-11 shrink-0 items-center border-b sm:border-b-0 sm:border-r border-white/10 bg-[#161014] px-3.5 font-mono text-xs text-[#FF6B7B] select-none">
+                  <span className="flex h-10 sm:h-11 shrink-0 items-center truncate border-b sm:border-b-0 sm:border-r border-white/10 bg-[#161014] px-3.5 font-mono text-xs text-[#FF6B7B] select-none">
                     {FROST_SITE_BASE_URL}
                   </span>
                   <input

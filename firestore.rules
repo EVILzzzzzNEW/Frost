@@ -181,7 +181,7 @@ service cloud.firestore {
     // Frost User Accounts (4-letter login code authentication)
     match /frostUsers/{loginCode} {
       allow get: if isValidLoginCode(loginCode);
-      allow list: if resource.data.loginCode is string && resource.data.loginCode.size() == 4;
+      allow list: if resource.data.subscriptionTier in ['none', 'pro', 'premium'];
       allow create: if isValidLoginCode(loginCode)
         && isValidFrostUser(incoming(), loginCode)
         && incoming().createdAt == request.time
@@ -225,7 +225,7 @@ service cloud.firestore {
     // Snowflake Pack Inbox
     match /frostInbox/{itemId} {
       allow get: if isValidId(itemId);
-      allow list: if resource.data.recipientUserId is string && resource.data.recipientUserId.size() == 4;
+      allow list: if resource.data.recipientUserId >= '0000' && resource.data.recipientUserId <= '9999';
       allow create: if isValidId(itemId)
         && isValidInboxItem(incoming())
         && incoming().claimed == false
@@ -249,7 +249,7 @@ service cloud.firestore {
     // Subscription Purchase Codes (single-use with terminal lock once used)
     match /subscriptionCodes/{code} {
       allow get: if isValidSubCodeId(code);
-      allow list: if resource.data.code is string && resource.data.code.size() >= 4;
+      allow list: if resource.data.tier in ['pro', 'premium'];
       allow create: if isValidSubCodeId(code)
         && isValidSubscriptionCode(incoming(), code)
         && incoming().used == false
