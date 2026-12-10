@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { Code2, Gamepad2, Users } from 'lucide-react';
+import { Code2, SquareTerminal, Users } from 'lucide-react';
 
 const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -21,7 +21,7 @@ const CREATORS = [
     id: 'mark',
     heading: 'About Mark',
     meta: '3D Racing · Game Development · Vibe Coding Club',
-    icon: Gamepad2,
+    icon: SquareTerminal,
     paragraphs: [
       'Mark is a developer who enjoys building games, exploring creative ideas, and experimenting with AI. He is working on a 3D racing game inspired by the style of Poly, focusing on creating an enjoyable gaming experience.',
       'He enjoys experimenting with game development, designing new features, and bringing creative ideas to life through coding.',
