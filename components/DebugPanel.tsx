@@ -702,6 +702,8 @@ export default function DebugPanel({ currentUser, onClose }: DebugPanelProps) {
                               <GlowingName
                                 name={u.name}
                                 colorId={activeColor}
+                                cosmetics={u.equippedCosmetics}
+                                miniFrostSize={22}
                                 className="font-[var(--font-display)] text-base font-semibold"
                               />
 

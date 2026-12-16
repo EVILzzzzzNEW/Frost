@@ -324,7 +324,12 @@ export default function AccountView({
               onClick={handleNameTap}
               className="w-fit select-none font-[var(--font-display)] text-3xl sm:text-4xl font-bold tracking-tight"
             >
-              <GlowingName name={user.name} colorId={effectiveColor} />
+              <GlowingName
+                name={user.name}
+                colorId={effectiveColor}
+                cosmetics={user.equippedCosmetics}
+                miniFrostSize={34}
+              />
             </h1>
 
             <div className="flex flex-wrap items-center gap-4 pt-1 text-xs sm:text-sm text-[#D6CDD0]">
@@ -479,8 +484,13 @@ export default function AccountView({
                         : 'border-white/10 bg-[#0B080A] hover:border-white/25'
                     }`}
                   >
-                    <span className="truncate w-full font-[var(--font-display)] text-base sm:text-lg font-bold">
-                      <GlowingName name={user.name} colorId={colorDef.id} />
+                    <span className="w-full font-[var(--font-display)] text-base sm:text-lg font-bold">
+                      <GlowingName
+                        name={user.name}
+                        colorId={colorDef.id}
+                        cosmetics={user.equippedCosmetics}
+                        miniFrostSize={20}
+                      />
                     </span>
                     <div className="mt-2 sm:mt-2.5 flex w-full items-center justify-between text-[11px]">
                       <span className="text-[#A89EA2]">{colorDef.label}</span>
@@ -521,6 +531,8 @@ export default function AccountView({
                       <GlowingName
                         name={user.name}
                         colorId={effectiveColor}
+                        cosmetics={user.equippedCosmetics}
+                        miniFrostSize={18}
                         className="font-[var(--font-display)] text-sm font-bold truncate"
                       />
                     </AccountBannerBg>
@@ -607,6 +619,8 @@ export default function AccountView({
                     <GlowingName
                       name={foundRecipient.name}
                       colorId={recipientColor}
+                      cosmetics={foundRecipient.equippedCosmetics}
+                      miniFrostSize={24}
                     />
                   </p>
                 </div>

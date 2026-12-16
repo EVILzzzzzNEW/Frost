@@ -145,6 +145,8 @@ export default function LoginView({
                   <GlowingName
                     name={matchedUser.name}
                     colorId={matchedColor}
+                    cosmetics={matchedUser.equippedCosmetics}
+                    miniFrostSize={26}
                     className="font-bold"
                   />
                   !
@@ -223,6 +225,7 @@ export default function LoginView({
                 size={isPhone ? 116 : 146}
                 face={matchedUser ? 'joy' : 'happy'}
                 wavingHand={!matchedUser}
+                cosmetics={matchedUser ? matchedUser.equippedCosmetics : undefined}
                 glowIntensity="strong"
               />
             </motion.div>

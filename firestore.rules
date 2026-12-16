@@ -50,6 +50,90 @@ service cloud.firestore {
         && banner in ['none', 'pro-aura', 'crimson-eclipse', 'arctic-aurora', 'plasma-rose', 'gold-horizon'];
     }
 
+    function isValidSkinId(skin) {
+      return skin is string && skin.size() >= 1 && skin.size() <= 32 && skin in [
+        'classic-red',
+        'glacier-ice', 'mint-breeze', 'amber-glow', 'berry-crush',
+        'emerald-jade', 'sakura-bloom', 'electric-cobalt', 'sunset-coral',
+        'obsidian-gold', 'toxic-slime', 'polar-aurora', 'molten-magma',
+        'cosmic-nebula', 'cyber-circuit', 'royal-diamond', 'blood-moon',
+        'prism-hologram', 'celestial-void', 'solar-supernova', 'astral-emperor'
+      ];
+    }
+
+    function isValidShirtId(val) {
+      return val is string && val.size() <= 32 && val in [
+        '',
+        'tee-street-white', 'tee-frost-wave', 'tee-crimson-varsity',
+        'tee-emerald-striped', 'tee-sakura-cloud', 'tee-cyber-grid', 'tee-arcane-rune'
+      ];
+    }
+
+    function isValidJacketId(val) {
+      return val is string && val.size() <= 32 && val in [
+        '',
+        'jkt-bomber-olive', 'jkt-denim-frost', 'jkt-crimson-varsity',
+        'jkt-arctic-parka', 'jkt-cyber-trench', 'jkt-royal-cape', 'jkt-arcane-cloak'
+      ];
+    }
+
+    function isValidHatId(val) {
+      return val is string && val.size() <= 32 && val in [
+        '',
+        'hat-cozy-beanie', 'hat-street-cap', 'hat-bucket',
+        'hat-headset', 'hat-wizard', 'hat-golden-crown', 'hat-arcane-halo'
+      ];
+    }
+
+    function isValidAccessoryId(val) {
+      return val is string && val.size() <= 32 && val in [
+        '',
+        'acc-winter-scarf', 'acc-bowtie', 'acc-gold-chain',
+        'acc-star-shades', 'acc-cyber-visor', 'acc-arcane-orbitals'
+      ];
+    }
+
+    function isValidOwnedSkins(listVal) {
+      return listVal is list
+        && listVal.size() <= 40
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 32))
+        && listVal.hasOnly([
+          'classic-red',
+          'glacier-ice', 'mint-breeze', 'amber-glow', 'berry-crush',
+          'emerald-jade', 'sakura-bloom', 'electric-cobalt', 'sunset-coral',
+          'obsidian-gold', 'toxic-slime', 'polar-aurora', 'molten-magma',
+          'cosmic-nebula', 'cyber-circuit', 'royal-diamond', 'blood-moon',
+          'prism-hologram', 'celestial-void', 'solar-supernova', 'astral-emperor'
+        ]);
+    }
+
+    function isValidOwnedClothes(listVal) {
+      return listVal is list
+        && listVal.size() <= 60
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 32))
+        && listVal.hasOnly([
+          'tee-street-white', 'tee-frost-wave', 'tee-crimson-varsity',
+          'tee-emerald-striped', 'tee-sakura-cloud', 'tee-cyber-grid', 'tee-arcane-rune',
+          'jkt-bomber-olive', 'jkt-denim-frost', 'jkt-crimson-varsity',
+          'jkt-arctic-parka', 'jkt-cyber-trench', 'jkt-royal-cape', 'jkt-arcane-cloak',
+          'hat-cozy-beanie', 'hat-street-cap', 'hat-bucket',
+          'hat-headset', 'hat-wizard', 'hat-golden-crown', 'hat-arcane-halo',
+          'acc-winter-scarf', 'acc-bowtie', 'acc-gold-chain',
+          'acc-star-shades', 'acc-cyber-visor', 'acc-arcane-orbitals'
+        ]);
+    }
+
+    function isValidCosmetics(cos) {
+      return cos is map
+        && cos.keys().hasAll(['skin', 'shirt', 'jacket', 'hat', 'accessory'])
+        && cos.keys().hasOnly(['skin', 'shirt', 'jacket', 'hat', 'accessory'])
+        && isValidSkinId(cos.skin)
+        && isValidShirtId(cos.shirt)
+        && isValidJacketId(cos.jacket)
+        && isValidHatId(cos.hat)
+        && isValidAccessoryId(cos.accessory);
+    }
+
     function isValidFoodQty(inv, key) {
       return !(key in inv) || (inv[key] is int && inv[key] >= 0 && inv[key] <= 9999);
     }
@@ -82,7 +166,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'loginCode', 'userId', 'name', 'snowflakes', 'feedStreak',
           'lastFedDate', 'inventory', 'subscriptionTier', 'subscriptionExpiresAt',
-          'nameColor', 'banner', 'createdAt', 'updatedAt'
+          'nameColor', 'banner', 'ownedSkins', 'ownedClothes', 'equippedCosmetics',
+          'createdAt', 'updatedAt'
         ])
         && isValidLoginCode(data.loginCode)
         && data.loginCode == loginCode
@@ -96,6 +181,9 @@ service cloud.firestore {
         && data.subscriptionExpiresAt is int && data.subscriptionExpiresAt >= 0
         && isValidNameColor(data.nameColor)
         && isValidBanner(data.banner)
+        && (!('ownedSkins' in data) || isValidOwnedSkins(data.ownedSkins))
+        && (!('ownedClothes' in data) || isValidOwnedClothes(data.ownedClothes))
+        && (!('equippedCosmetics' in data) || isValidCosmetics(data.equippedCosmetics))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -107,7 +195,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'userId', 'name', 'subscriptionTier', 'subscriptionExpiresAt',
-          'nameColor', 'banner', 'updatedAt'
+          'nameColor', 'banner', 'equippedCosmetics', 'updatedAt'
         ])
         && isValidUserId(data.userId)
         && data.userId == userId
@@ -116,6 +204,7 @@ service cloud.firestore {
         && data.subscriptionExpiresAt is int && data.subscriptionExpiresAt >= 0
         && isValidNameColor(data.nameColor)
         && isValidBanner(data.banner)
+        && (!('equippedCosmetics' in data) || isValidCosmetics(data.equippedCosmetics))
         && data.updatedAt is timestamp;
     }
 
@@ -126,13 +215,14 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'recipientUserId', 'senderUserId', 'senderName', 'senderNameColor',
-          'packAmount', 'claimed', 'createdAt'
+          'senderCosmetics', 'packAmount', 'claimed', 'createdAt'
         ])
         && isValidUserId(data.recipientUserId)
         && isValidUserId(data.senderUserId)
         && data.recipientUserId != data.senderUserId
         && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40
         && isValidNameColor(data.senderNameColor)
+        && (!('senderCosmetics' in data) || isValidCosmetics(data.senderCosmetics))
         && data.packAmount is int && data.packAmount in [50, 100, 300, 500, 1000]
         && data.claimed is bool
         && data.createdAt is timestamp;
@@ -195,6 +285,8 @@ service cloud.firestore {
         && (
           // Action: Shop purchase / Pet feeding / Snowflake balance update
           incoming().diff(existing()).affectedKeys().hasOnly(['snowflakes', 'inventory', 'feedStreak', 'lastFedDate', 'updatedAt']) ||
+          // Action: Closet wardrobe purchase or equip/unequip cosmetics
+          incoming().diff(existing()).affectedKeys().hasOnly(['snowflakes', 'ownedSkins', 'ownedClothes', 'equippedCosmetics', 'updatedAt']) ||
           // Action: Subscription activation or expiration
           incoming().diff(existing()).affectedKeys().hasOnly(['snowflakes', 'subscriptionTier', 'subscriptionExpiresAt', 'nameColor', 'banner', 'updatedAt']) ||
           // Action: Account customization (name color / banner)
@@ -217,7 +309,7 @@ service cloud.firestore {
         && incoming().userId == existing().userId
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'subscriptionTier', 'subscriptionExpiresAt', 'nameColor', 'banner', 'updatedAt'
+          'name', 'subscriptionTier', 'subscriptionExpiresAt', 'nameColor', 'banner', 'equippedCosmetics', 'updatedAt'
         ]);
       allow delete: if false;
     }

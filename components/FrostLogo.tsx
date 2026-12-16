@@ -1,6 +1,15 @@
 'use client';
 
 import { useId } from 'react';
+import {
+  getSkinById,
+  type EquippedCosmetics,
+  type SkinPattern,
+} from '@/lib/frost-wardrobe';
+import {
+  FrostBackClothingLayer,
+  FrostFrontClothingLayer,
+} from './FrostClothingLayers';
 
 export type MascotFace =
   | 'none'
@@ -28,11 +37,16 @@ interface FrostLogoProps {
   blinking?: boolean;
   wavingHand?: boolean;
   glowIntensity?: 'subtle' | 'normal' | 'strong';
+  cosmetics?: EquippedCosmetics;
+  skinId?: string;
   className?: string;
 }
 
 const FACE_TRANSITION =
   'opacity 460ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1)';
+
+const STAR_PATH =
+  'M100 10 C106 68 132 94 190 100 C132 106 106 132 100 190 C94 132 68 106 10 100 C68 94 94 68 100 10 Z';
 
 function faceLayerStyle(active: boolean) {
   return {
@@ -45,6 +59,156 @@ function faceLayerStyle(active: boolean) {
   };
 }
 
+function SkinPatternOverlay({
+  pattern,
+  clipId,
+}: {
+  pattern: SkinPattern;
+  clipId: string;
+}) {
+  if (pattern === 'none') return null;
+
+  return (
+    <g clipPath={`url(#${clipId})`} pointerEvents="none">
+      {pattern === 'frost' && (
+        <g stroke="#FFFFFF" strokeLinecap="round" opacity="0.5">
+          <path d="M100 22 L100 54 M88 36 L112 36 M92 29 L108 43 M108 29 L92 43" strokeWidth="1.6" />
+          <path d="M100 146 L100 176 M90 162 L110 162" strokeWidth="1.6" />
+          <path d="M26 100 L56 100 M144 100 L174 100" strokeWidth="1.6" />
+        </g>
+      )}
+
+      {pattern === 'petals' && (
+        <g fill="#FFF5F7" opacity="0.72">
+          <ellipse cx="100" cy="42" rx="4.5" ry="7.5" transform="rotate(-20 100 42)" />
+          <ellipse cx="52" cy="96" rx="4" ry="7" transform="rotate(35 52 96)" />
+          <ellipse cx="148" cy="104" rx="4" ry="7" transform="rotate(-35 148 104)" />
+          <ellipse cx="100" cy="158" rx="4.5" ry="7" transform="rotate(15 100 158)" />
+        </g>
+      )}
+
+      {pattern === 'gold-trim' && (
+        <g fill="none" stroke="#FBBF24">
+          <path
+            d="M100 22 C105 70 130 95 178 100 C130 105 105 130 100 178 C95 130 70 105 22 100 C70 95 95 70 100 22 Z"
+            strokeWidth="2.4"
+            opacity="0.82"
+          />
+          <circle cx="100" cy="40" r="3.5" fill="#FEF08A" stroke="none" />
+          <circle cx="100" cy="160" r="3.5" fill="#FEF08A" stroke="none" />
+          <circle cx="40" cy="100" r="3.5" fill="#FEF08A" stroke="none" />
+          <circle cx="160" cy="100" r="3.5" fill="#FEF08A" stroke="none" />
+        </g>
+      )}
+
+      {pattern === 'slime' && (
+        <g fill="#ECFCCB" opacity="0.58">
+          <circle cx="100" cy="44" r="5" />
+          <circle cx="54" cy="102" r="4.5" />
+          <circle cx="148" cy="98" r="5.5" />
+          <circle cx="104" cy="156" r="4" />
+          <circle cx="90" cy="144" r="2.5" />
+        </g>
+      )}
+
+      {pattern === 'aurora' && (
+        <g fill="none" strokeLinecap="round" opacity="0.55">
+          <path d="M22 92 Q78 60 120 96 T182 96" stroke="#A5F3FC" strokeWidth="7" />
+          <path d="M24 114 Q86 140 132 104 T182 110" stroke="#C084FC" strokeWidth="5.5" />
+        </g>
+      )}
+
+      {pattern === 'magma' && (
+        <g fill="none" stroke="#FEF08A" strokeLinecap="round" strokeLinejoin="round" opacity="0.8">
+          <path d="M100 18 L96 48 L106 64" strokeWidth="2.2" />
+          <path d="M24 100 L54 96 L70 106" strokeWidth="2.2" />
+          <path d="M176 100 L146 104 L132 94" strokeWidth="2.2" />
+          <path d="M100 182 L104 150 L94 138" strokeWidth="2.2" />
+        </g>
+      )}
+
+      {pattern === 'nebula' && (
+        <g fill="#FFFFFF" opacity="0.88">
+          <circle cx="100" cy="34" r="2.6" />
+          <circle cx="88" cy="58" r="1.6" />
+          <circle cx="114" cy="52" r="2" />
+          <circle cx="44" cy="100" r="2.4" />
+          <circle cx="64" cy="86" r="1.5" />
+          <circle cx="156" cy="100" r="2.4" />
+          <circle cx="136" cy="116" r="1.7" />
+          <circle cx="100" cy="164" r="2.5" />
+          <circle cx="88" cy="142" r="1.5" />
+          <circle cx="114" cy="146" r="1.9" />
+        </g>
+      )}
+
+      {pattern === 'circuit' && (
+        <g fill="none" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" opacity="0.82">
+          <path d="M100 22 L100 54 L110 64" />
+          <circle cx="110" cy="64" r="2.5" fill="#67E8F9" />
+          <path d="M26 100 L58 100 L68 90" />
+          <circle cx="68" cy="90" r="2.5" fill="#67E8F9" />
+          <path d="M174 100 L142 100 L132 110" />
+          <circle cx="132" cy="110" r="2.5" fill="#67E8F9" />
+          <path d="M100 178 L100 146 L90 136" />
+          <circle cx="90" cy="136" r="2.5" fill="#67E8F9" />
+        </g>
+      )}
+
+      {pattern === 'facets' && (
+        <g stroke="#FFFFFF" strokeWidth="1.5" opacity="0.52">
+          <line x1="100" y1="12" x2="100" y2="188" />
+          <line x1="12" y1="100" x2="188" y2="100" />
+          <polygon points="100,48 152,100 100,152 48,100" fill="#FFFFFF" fillOpacity="0.14" />
+        </g>
+      )}
+
+      {pattern === 'eclipse' && (
+        <g>
+          <circle cx="100" cy="100" r="34" stroke="#FB7185" strokeWidth="2.4" fill="none" opacity="0.7" />
+          <circle cx="100" cy="100" r="46" stroke="#F43F5E" strokeWidth="1.4" strokeDasharray="6 6" fill="none" opacity="0.55" />
+        </g>
+      )}
+
+      {pattern === 'holo' && (
+        <g opacity="0.58">
+          <path d="M20 74 L180 126" stroke="#FEF08A" strokeWidth="10" />
+          <path d="M20 96 L180 148" stroke="#67E8F9" strokeWidth="8" />
+          <path d="M20 52 L180 104" stroke="#E879F9" strokeWidth="8" />
+        </g>
+      )}
+
+      {pattern === 'void' && (
+        <g fill="none" stroke="#FBBF24" opacity="0.78">
+          <circle cx="100" cy="100" r="42" strokeWidth="1.8" strokeDasharray="5 4" />
+          <circle cx="100" cy="100" r="56" stroke="#A855F7" strokeWidth="1.5" strokeDasharray="3 5" />
+          <path d="M100 28 L104 42 L100 48 L96 42 Z" fill="#FBBF24" stroke="none" />
+          <path d="M100 172 L104 158 L100 152 L96 158 Z" fill="#FBBF24" stroke="none" />
+          <path d="M28 100 L42 96 L48 100 L42 104 Z" fill="#FBBF24" stroke="none" />
+          <path d="M172 100 L158 96 L152 100 L158 104 Z" fill="#FBBF24" stroke="none" />
+        </g>
+      )}
+
+      {pattern === 'solar' && (
+        <g stroke="#FFFFFF" strokeLinecap="round" opacity="0.75">
+          <circle cx="100" cy="100" r="38" fill="none" stroke="#FEF9C3" strokeWidth="2.4" />
+          <path d="M100 20 L100 44 M100 156 L100 180 M20 100 L44 100 M156 100 L180 100" strokeWidth="3" />
+        </g>
+      )}
+
+      {pattern === 'astral' && (
+        <g>
+          <circle cx="100" cy="100" r="46" stroke="#67E8F9" strokeWidth="1.8" strokeDasharray="4 5" fill="none" opacity="0.72" />
+          <path d="M100 28 L103 37 L112 40 L103 43 L100 52 L97 43 L88 40 L97 37 Z" fill="#FEF08A" />
+          <path d="M100 148 L103 157 L112 160 L103 163 L100 172 L97 163 L88 160 L97 157 Z" fill="#FEF08A" />
+          <circle cx="44" cy="100" r="3.2" fill="#FFFFFF" />
+          <circle cx="156" cy="100" r="3.2" fill="#FFFFFF" />
+        </g>
+      )}
+    </g>
+  );
+}
+
 export default function FrostLogo({
   size = 120,
   face = 'none',
@@ -53,6 +217,8 @@ export default function FrostLogo({
   blinking = false,
   wavingHand = false,
   glowIntensity = 'normal',
+  cosmetics,
+  skinId,
   className = '',
 }: FrostLogoProps) {
   const uid = useId().replace(/:/g, '');
@@ -60,13 +226,16 @@ export default function FrostLogo({
   const coreId = `frost-star-core-${uid}`;
   const sheenId = `frost-star-sheen-${uid}`;
   const handGradId = `frost-hand-grad-${uid}`;
+  const clipId = `frost-star-clip-${uid}`;
+
+  const activeSkin = getSkinById(skinId ?? cosmetics?.skin);
 
   const glowStyle =
     glowIntensity === 'strong'
-      ? 'drop-shadow(0 0 28px rgba(239, 35, 60, 0.78)) drop-shadow(0 0 60px rgba(220, 20, 48, 0.42))'
+      ? `drop-shadow(0 0 28px ${activeSkin.glowRgba}) drop-shadow(0 0 60px ${activeSkin.glowOuterRgba})`
       : glowIntensity === 'subtle'
-        ? 'drop-shadow(0 0 10px rgba(239, 35, 60, 0.58))'
-        : 'drop-shadow(0 0 18px rgba(239, 35, 60, 0.68)) drop-shadow(0 0 36px rgba(200, 16, 46, 0.32))';
+        ? `drop-shadow(0 0 8px ${activeSkin.glowRgba})`
+        : `drop-shadow(0 0 18px ${activeSkin.glowRgba}) drop-shadow(0 0 36px ${activeSkin.glowOuterRgba})`;
 
   const showRosyCheeks =
     face === 'happy' ||
@@ -94,56 +263,62 @@ export default function FrostLogo({
       aria-hidden="true"
     >
       <defs>
+        <clipPath id={clipId}>
+          <path d={STAR_PATH} />
+        </clipPath>
+
         <radialGradient id={gradId} cx="50%" cy="48%" r="54%" fx="50%" fy="46%">
-          <stop offset="0%" stopColor="#FFB099" />
-          <stop offset="22%" stopColor="#FF4D4D" />
-          <stop offset="62%" stopColor="#E6192E" />
-          <stop offset="100%" stopColor="#9E061A" />
+          <stop offset="0%" stopColor={activeSkin.stops[0]} />
+          <stop offset="22%" stopColor={activeSkin.stops[1]} />
+          <stop offset="62%" stopColor={activeSkin.stops[2]} />
+          <stop offset="100%" stopColor={activeSkin.stops[3]} />
         </radialGradient>
 
-        <radialGradient id={coreId} cx="50%" cy="48%" r="36%">
-          <stop offset="0%" stopColor="#FFD8C7" stopOpacity="0.85" />
-          <stop offset="55%" stopColor="#FF595E" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#E6192E" stopOpacity="0" />
+        <radialGradient id={coreId} cx="50%" cy="48%" r="38%">
+          <stop offset="0%" stopColor={activeSkin.coreStops[0]} stopOpacity="0.9" />
+          <stop offset="55%" stopColor={activeSkin.coreStops[1]} stopOpacity="0.32" />
+          <stop offset="100%" stopColor={activeSkin.coreStops[2]} stopOpacity="0" />
         </radialGradient>
 
         <linearGradient id={sheenId} x1="50%" y1="10%" x2="50%" y2="85%">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
           <stop offset="40%" stopColor="#FFFFFF" stopOpacity="0.06" />
-          <stop offset="100%" stopColor="#000000" stopOpacity="0.12" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.14" />
         </linearGradient>
 
         <linearGradient id={handGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FF8A80" />
-          <stop offset="55%" stopColor="#EF233C" />
-          <stop offset="100%" stopColor="#A40B1F" />
+          <stop offset="0%" stopColor={activeSkin.handStops[0]} />
+          <stop offset="55%" stopColor={activeSkin.handStops[1]} />
+          <stop offset="100%" stopColor={activeSkin.handStops[2]} />
         </linearGradient>
       </defs>
 
-      {/* Main 4-pointed concave red star matching the Frost brand logo */}
-      <path
-        d="M100 10 C106 68 132 94 190 100 C132 106 106 132 100 190 C94 132 68 106 10 100 C68 94 94 68 100 10 Z"
-        fill={`url(#${gradId})`}
-      />
+      {/* Back clothing layer (capes, cloaks, orbital back-arcs) */}
+      <FrostBackClothingLayer cosmetics={cosmetics} />
 
-      {/* Luminous warm coral inner core */}
+      {/* Main 4-pointed concave star shaped with active Skin palette */}
+      <path d={STAR_PATH} fill={`url(#${gradId})`} />
+
+      {/* Luminous inner core */}
       <path
         d="M100 18 C105 70 130 95 182 100 C130 105 105 130 100 182 C95 130 70 105 18 100 C70 95 95 70 100 18 Z"
         fill={`url(#${coreId})`}
       />
 
+      {/* Custom skin texture / pattern clipped cleanly to star */}
+      <SkinPatternOverlay pattern={activeSkin.pattern} clipId={clipId} />
+
       {/* Subtle crystalline bevel highlight */}
       <path
         d="M100 12 C106 68 132 94 188 100 C132 106 106 132 100 188 C94 132 68 106 12 100 C68 94 94 68 100 12 Z"
         fill={`url(#${sheenId})`}
-        stroke="rgba(255, 195, 195, 0.3)"
-        strokeWidth="1.2"
+        stroke={activeSkin.strokeColor}
+        strokeWidth="1.4"
       />
 
-      {/* Cute waving red hand on the right side (CSS keyframe animation, zero SSR mismatch) */}
+      {/* Cute waving hand on the right side matching active Skin */}
       {wavingHand && (
         <g className="frost-hand-wave">
-          {/* Arm curving out from right flank */}
           <path
             d="M144 124 C156 121 168 111 174 96"
             stroke={`url(#${handGradId})`}
@@ -151,7 +326,6 @@ export default function FrostLogo({
             strokeLinecap="round"
             fill="none"
           />
-          {/* Rounded mitten hand with cute thumb */}
           <ellipse
             cx="178"
             cy="88"
@@ -159,7 +333,7 @@ export default function FrostLogo({
             ry="13"
             transform="rotate(20 178 88)"
             fill={`url(#${handGradId})`}
-            stroke="rgba(255, 200, 200, 0.45)"
+            stroke={activeSkin.strokeColor}
             strokeWidth="1.4"
           />
           <ellipse
@@ -169,15 +343,14 @@ export default function FrostLogo({
             ry="7"
             transform="rotate(-28 168 88)"
             fill={`url(#${handGradId})`}
-            stroke="rgba(255, 200, 200, 0.4)"
+            stroke={activeSkin.strokeColor}
             strokeWidth="1.1"
           />
-          {/* Tiny soft highlight on palm */}
-          <circle cx="179" cy="84" r="3" fill="#FFD8C7" opacity="0.5" />
+          <circle cx="179" cy="84" r="3" fill="#FFFFFF" opacity="0.5" />
         </g>
       )}
 
-      {/* Expressive Cute Face Layer — deterministic SVG CSS transitions (zero SSR hydration mismatch) */}
+      {/* Expressive Cute Face Layer — deterministic SVG CSS transitions */}
       {face !== 'none' && (
         <g
           style={{
@@ -195,8 +368,8 @@ export default function FrostLogo({
               transition: FACE_TRANSITION,
             }}
           >
-            <ellipse cx="75" cy="109" rx="7.5" ry="4.5" fill="#FF9AA8" />
-            <ellipse cx="125" cy="109" rx="7.5" ry="4.5" fill="#FF9AA8" />
+            <ellipse cx="75" cy="109" rx="7.5" ry="4.5" fill={activeSkin.cheekColor} />
+            <ellipse cx="125" cy="109" rx="7.5" ry="4.5" fill={activeSkin.cheekColor} />
           </g>
 
           {!isSadMode && (
@@ -463,7 +636,6 @@ export default function FrostLogo({
                   strokeLinecap="round"
                   fill="none"
                 />
-                {/* Puffed chewing cheeks & cute munch mouth */}
                 <circle cx="80" cy="110" r="6" fill="#FF8FA3" opacity="0.7" />
                 <circle cx="120" cy="110" r="6" fill="#FF8FA3" opacity="0.7" />
                 <path
@@ -524,7 +696,6 @@ export default function FrostLogo({
 
           {isSadMode && (
             <>
-              {/* CUTE SAD TEARY FACE (ABOUT / PROJECTS NOT FOUND) */}
               <g style={faceLayerStyle(face === 'sad')}>
                 <path
                   d="M77 86 Q83 84 89 81"
@@ -582,7 +753,6 @@ export default function FrostLogo({
                 />
               </g>
 
-              {/* STRAINING FACE WHEN TRYING TO JUMP AND FAILING */}
               <g style={faceLayerStyle(face === 'strain')}>
                 <path
                   d="M78 91 L88 96 L78 101"
@@ -612,6 +782,9 @@ export default function FrostLogo({
           )}
         </g>
       )}
+
+      {/* Front clothing layer (T-shirts, jackets, accessories, hats) */}
+      <FrostFrontClothingLayer cosmetics={cosmetics} />
     </svg>
   );
 }

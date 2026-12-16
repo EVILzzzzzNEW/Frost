@@ -1,26 +1,48 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import FrostLogo from './FrostLogo';
 import {
   ACCOUNT_BANNERS,
   NAME_COLORS,
   type BannerId,
   type NameColorId,
 } from '@/lib/frost-catalog';
+import type { EquippedCosmetics } from '@/lib/frost-wardrobe';
 
 interface GlowingNameProps {
   name: string;
   colorId?: NameColorId;
+  cosmetics?: EquippedCosmetics;
+  miniFrostSize?: number;
   className?: string;
 }
 
 export function GlowingName({
   name,
   colorId = 'normal',
+  cosmetics,
+  miniFrostSize = 22,
   className = '',
 }: GlowingNameProps) {
   const def = NAME_COLORS.find((c) => c.id === colorId) ?? NAME_COLORS[0];
-  return <span className={`${def.className} ${className}`}>{name}</span>;
+
+  if (!cosmetics) {
+    return <span className={`${def.className} ${className}`}>{name}</span>;
+  }
+
+  return (
+    <span className={`inline-flex max-w-full min-w-0 items-center gap-1.5 align-middle ${className}`}>
+      <span className={`${def.className} truncate`}>{name}</span>
+      <FrostLogo
+        size={miniFrostSize}
+        face="happy"
+        cosmetics={cosmetics}
+        glowIntensity="subtle"
+        className="shrink-0"
+      />
+    </span>
+  );
 }
 
 interface AccountBannerBgProps {

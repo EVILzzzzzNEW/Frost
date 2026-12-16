@@ -253,7 +253,7 @@ export default function TopBar({
                   whileTap={{ scale: 0.96 }}
                   transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   className={`flex h-10 shrink-0 cursor-pointer items-center gap-1.5 sm:gap-2 rounded-lg border px-2.5 sm:px-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF233C]/70 ${
-                    isPhone ? 'max-w-[128px]' : 'max-w-[165px]'
+                    isPhone ? 'max-w-[144px]' : 'max-w-[196px]'
                   } ${
                     activePage === 'account'
                       ? 'border-[#EF233C]/55 bg-[#EF233C]/16 text-white shadow-[0_0_20px_-4px_rgba(239,35,60,0.55)]'
@@ -264,6 +264,8 @@ export default function TopBar({
                   <GlowingName
                     name={user.name}
                     colorId={userColor}
+                    cosmetics={user.equippedCosmetics}
+                    miniFrostSize={20}
                     className="truncate"
                   />
                 </motion.button>

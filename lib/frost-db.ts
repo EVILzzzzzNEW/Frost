@@ -34,6 +34,15 @@ import {
   type HostedSite,
 } from './frost-storage';
 
+import {
+  DEFAULT_COSMETICS,
+  normalizeCosmetics,
+  VALID_CLOTHING_IDS,
+  VALID_SKIN_IDS,
+  type ClothingItemDef,
+  type EquippedCosmetics,
+} from './frost-wardrobe';
+
 export interface FrostUser {
   loginCode: string;
   userId: string;
@@ -46,6 +55,9 @@ export interface FrostUser {
   subscriptionExpiresAt: number;
   nameColor: NameColorId;
   banner: BannerId;
+  ownedSkins: string[];
+  ownedClothes: string[];
+  equippedCosmetics: EquippedCosmetics;
 }
 
 export interface DirectoryUser {
@@ -55,6 +67,7 @@ export interface DirectoryUser {
   subscriptionExpiresAt: number;
   nameColor: NameColorId;
   banner: BannerId;
+  equippedCosmetics: EquippedCosmetics;
 }
 
 export interface InboxPackItem {
@@ -63,6 +76,7 @@ export interface InboxPackItem {
   senderUserId: string;
   senderName: string;
   senderNameColor: NameColorId;
+  senderCosmetics: EquippedCosmetics;
   packAmount: PackAmount;
   claimed: boolean;
 }
@@ -130,6 +144,13 @@ function randomSubCode(tier: 'pro' | 'premium'): string {
 }
 
 function mapUserDoc(data: Record<string, unknown>): FrostUser {
+  const rawOwnedSkins = Array.isArray(data.ownedSkins)
+    ? data.ownedSkins.filter((s): s is string => typeof s === 'string' && VALID_SKIN_IDS.has(s))
+    : [];
+  const rawOwnedClothes = Array.isArray(data.ownedClothes)
+    ? data.ownedClothes.filter((c): c is string => typeof c === 'string' && VALID_CLOTHING_IDS.has(c))
+    : [];
+
   return {
     loginCode: String(data.loginCode ?? ''),
     userId: String(data.userId ?? ''),
@@ -142,6 +163,9 @@ function mapUserDoc(data: Record<string, unknown>): FrostUser {
     subscriptionExpiresAt: Math.max(0, Math.floor(Number(data.subscriptionExpiresAt ?? 0))),
     nameColor: (data.nameColor as NameColorId) || 'normal',
     banner: (data.banner as BannerId) || 'none',
+    ownedSkins: Array.from(new Set(rawOwnedSkins)),
+    ownedClothes: Array.from(new Set(rawOwnedClothes)),
+    equippedCosmetics: normalizeCosmetics(data.equippedCosmetics),
   };
 }
 
@@ -250,6 +274,9 @@ export async function createUserInDebug(rawName: string): Promise<FrostUser> {
       subscriptionExpiresAt: 0,
       nameColor: 'normal',
       banner: 'none',
+      ownedSkins: [],
+      ownedClothes: [],
+      equippedCosmetics: { ...DEFAULT_COSMETICS },
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -260,6 +287,7 @@ export async function createUserInDebug(rawName: string): Promise<FrostUser> {
       subscriptionExpiresAt: 0,
       nameColor: 'normal',
       banner: 'none',
+      equippedCosmetics: { ...DEFAULT_COSMETICS },
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
@@ -276,6 +304,9 @@ export async function createUserInDebug(rawName: string): Promise<FrostUser> {
       subscriptionExpiresAt: 0,
       nameColor: 'normal',
       banner: 'none',
+      ownedSkins: [],
+      ownedClothes: [],
+      equippedCosmetics: { ...DEFAULT_COSMETICS },
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -468,6 +499,7 @@ export async function lookupUserById(rawId: string): Promise<DirectoryUser | nul
       subscriptionExpiresAt: Math.max(0, Math.floor(Number(d.subscriptionExpiresAt ?? 0))),
       nameColor: (d.nameColor as NameColorId) || 'normal',
       banner: (d.banner as BannerId) || 'none',
+      equippedCosmetics: normalizeCosmetics(d.equippedCosmetics),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -506,6 +538,7 @@ export async function sendSnowflakePack(
       senderUserId: sender.userId,
       senderName: sender.name.slice(0, 40),
       senderNameColor: senderEffectiveColor,
+      senderCosmetics: normalizeCosmetics(sender.equippedCosmetics),
       packAmount,
       claimed: false,
       createdAt: serverTimestamp(),
@@ -539,6 +572,7 @@ export function subscribeToInbox(
             senderUserId: String(data.senderUserId ?? ''),
             senderName: String(data.senderName ?? 'Unknown'),
             senderNameColor: (data.senderNameColor as NameColorId) || 'normal',
+            senderCosmetics: normalizeCosmetics(data.senderCosmetics),
             packAmount: Number(data.packAmount ?? 50) as PackAmount,
             claimed: false,
           });
@@ -731,6 +765,123 @@ export async function updateAccountStyle(
     batch.update(doc(db, 'frostUserDirectory', user.userId), {
       nameColor: safeColor,
       banner: safeBanner,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+// --- Wardrobe: Buy & Equip Skins and Clothes (Saved Forever) ---
+export async function buyAndEquipSkin(
+  user: FrostUser,
+  skinId: string,
+  price: number
+): Promise<void> {
+  if (!VALID_SKIN_IDS.has(skinId)) {
+    throw new Error('Invalid skin.');
+  }
+  const alreadyOwned = skinId === 'classic-red' || user.ownedSkins.includes(skinId);
+  if (!alreadyOwned && user.snowflakes < price) {
+    throw new Error('Not enough snowflakes for this skin.');
+  }
+
+  const nextOwnedSkins = alreadyOwned
+    ? user.ownedSkins
+    : Array.from(new Set([...user.ownedSkins, skinId])).slice(0, 40);
+  const nextCosmetics: EquippedCosmetics = {
+    ...normalizeCosmetics(user.equippedCosmetics),
+    skin: skinId,
+  };
+  const nextSnowflakes = alreadyOwned
+    ? user.snowflakes
+    : Math.max(0, Math.floor(user.snowflakes - price));
+
+  const path = `frostUsers/${user.loginCode}`;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'frostUsers', user.loginCode), {
+      snowflakes: nextSnowflakes,
+      ownedSkins: nextOwnedSkins,
+      equippedCosmetics: nextCosmetics,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'frostUserDirectory', user.userId), {
+      equippedCosmetics: nextCosmetics,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function buyAndEquipClothing(
+  user: FrostUser,
+  item: ClothingItemDef
+): Promise<void> {
+  if (!VALID_CLOTHING_IDS.has(item.id)) {
+    throw new Error('Invalid clothing item.');
+  }
+  const alreadyOwned = user.ownedClothes.includes(item.id);
+  if (!alreadyOwned && user.snowflakes < item.price) {
+    throw new Error('Not enough snowflakes for this item.');
+  }
+
+  const nextOwnedClothes = alreadyOwned
+    ? user.ownedClothes
+    : Array.from(new Set([...user.ownedClothes, item.id])).slice(0, 60);
+  const nextCosmetics: EquippedCosmetics = {
+    ...normalizeCosmetics(user.equippedCosmetics),
+    [item.category]: item.id,
+  };
+  const nextSnowflakes = alreadyOwned
+    ? user.snowflakes
+    : Math.max(0, Math.floor(user.snowflakes - item.price));
+
+  const path = `frostUsers/${user.loginCode}`;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'frostUsers', user.loginCode), {
+      snowflakes: nextSnowflakes,
+      ownedClothes: nextOwnedClothes,
+      equippedCosmetics: nextCosmetics,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'frostUserDirectory', user.userId), {
+      equippedCosmetics: nextCosmetics,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateEquippedCosmetics(
+  user: FrostUser,
+  nextRaw: EquippedCosmetics
+): Promise<void> {
+  const safe = normalizeCosmetics(nextRaw);
+  // Enforce ownership client-side before persisting
+  if (safe.skin !== 'classic-red' && !user.ownedSkins.includes(safe.skin)) {
+    safe.skin = 'classic-red';
+  }
+  if (safe.shirt && !user.ownedClothes.includes(safe.shirt)) safe.shirt = '';
+  if (safe.jacket && !user.ownedClothes.includes(safe.jacket)) safe.jacket = '';
+  if (safe.hat && !user.ownedClothes.includes(safe.hat)) safe.hat = '';
+  if (safe.accessory && !user.ownedClothes.includes(safe.accessory)) safe.accessory = '';
+
+  const path = `frostUsers/${user.loginCode}`;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'frostUsers', user.loginCode), {
+      equippedCosmetics: safe,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'frostUserDirectory', user.userId), {
+      equippedCosmetics: safe,
       updatedAt: serverTimestamp(),
     });
     await batch.commit();

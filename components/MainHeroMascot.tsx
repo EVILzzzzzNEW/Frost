@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import {
   Check,
   Flame,
+  Shirt,
   ShoppingBag,
   Snowflake,
   Sparkles,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import FrostLogo, { type MascotFace } from './FrostLogo';
 import FoodIcon from './FoodIcons';
+import ClosetModal from './ClosetModal';
 import {
   FOOD_CATALOG,
   getTodayDateKey,
@@ -89,8 +91,9 @@ export default function MainHeroMascot({
   const [blinking, setBlinking] = useState(false);
   const [pulseKey, setPulseKey] = useState(0);
 
-  // Pet Shop & Drag-to-Feed State
+  // Pet Shop, Closet & Drag-to-Feed State
   const [shopOpen, setShopOpen] = useState(false);
+  const [closetOpen, setClosetOpen] = useState(false);
   const [buyingId, setBuyingId] = useState<FoodId | null>(null);
   const [shopToast, setShopToast] = useState<string | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
@@ -695,13 +698,25 @@ export default function MainHeroMascot({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 rounded-lg border border-sky-400/25 bg-sky-500/10 px-3 py-1.5">
+          <div className={`flex flex-wrap items-center ${isPhone ? 'gap-2' : 'gap-2.5 sm:gap-3'}`}>
+            <div className="flex items-center gap-1.5 rounded-lg border border-sky-400/25 bg-sky-500/10 px-2.5 sm:px-3 py-1.5">
               <Snowflake className="h-4 w-4 shrink-0 text-sky-300" strokeWidth={2} />
-              <span className="font-mono text-sm font-semibold tabular-nums text-white">
+              <span className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-white">
                 {user.snowflakes.toLocaleString()}
               </span>
             </div>
+
+            <motion.button
+              type="button"
+              onClick={() => setClosetOpen(true)}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ duration: 0.4, ease: SMOOTH_EASE }}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 sm:gap-2 rounded-lg border border-white/15 bg-white/[0.06] px-3 sm:px-3.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:border-[#EF233C]/55 hover:bg-[#EF233C]/18"
+            >
+              <Shirt className="h-4 w-4 shrink-0 text-[#FF596E]" strokeWidth={2} />
+              <span>Closet</span>
+            </motion.button>
 
             <motion.button
               type="button"
@@ -709,7 +724,7 @@ export default function MainHeroMascot({
               whileHover={{ y: -1 }}
               whileTap={{ scale: 0.96 }}
               transition={{ duration: 0.4, ease: SMOOTH_EASE }}
-              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-[#EF233C] px-3.5 text-xs sm:text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(239,35,60,0.75)] transition-colors hover:bg-[#FF2E47]"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 sm:gap-2 rounded-lg bg-[#EF233C] px-3 sm:px-3.5 text-xs sm:text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(239,35,60,0.75)] transition-colors hover:bg-[#FF2E47]"
             >
               <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={2} />
               <span>Food Shop</span>
@@ -873,6 +888,7 @@ export default function MainHeroMascot({
                 lookY={look.y}
                 blinking={blinking && activeFace === 'happy'}
                 wavingHand={waving}
+                cosmetics={user ? user.equippedCosmetics : undefined}
                 glowIntensity="strong"
               />
             </motion.div>
@@ -1054,6 +1070,16 @@ export default function MainHeroMascot({
               </div>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+      {/* Animated FROST Closet Modal */}
+      <AnimatePresence>
+        {user && closetOpen && (
+          <ClosetModal
+            user={user}
+            isPhone={isPhone}
+            onClose={() => setClosetOpen(false)}
+          />
         )}
       </AnimatePresence>
     </section>

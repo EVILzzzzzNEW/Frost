@@ -129,6 +129,8 @@ export default function InboxView({ user, items }: InboxViewProps) {
                       <GlowingName
                         name={item.senderName}
                         colorId={item.senderNameColor}
+                        cosmetics={item.senderCosmetics}
+                        miniFrostSize={20}
                         className="font-semibold"
                       />
                     </p>

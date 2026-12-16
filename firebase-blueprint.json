@@ -62,6 +62,18 @@
           "maxLength": 32,
           "description": "Selected glowing account banner style key."
         },
+        "ownedSkins": {
+          "type": "array",
+          "description": "Bounded list of unlocked Frost skin IDs owned forever by the user."
+        },
+        "ownedClothes": {
+          "type": "array",
+          "description": "Bounded list of unlocked Frost clothing item IDs owned forever by the user."
+        },
+        "equippedCosmetics": {
+          "type": "object",
+          "description": "Currently equipped skin, shirt, jacket, hat, and accessory IDs saved on Frost."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -127,6 +139,10 @@
           "maxLength": 32,
           "description": "Active glowing banner key."
         },
+        "equippedCosmetics": {
+          "type": "object",
+          "description": "Currently equipped Frost skin and clothes shown on the user's mini Frost avatar."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
@@ -172,6 +188,10 @@
           "type": "string",
           "maxLength": 32,
           "description": "Sender active glowing name color at send time."
+        },
+        "senderCosmetics": {
+          "type": "object",
+          "description": "Sender equipped Frost skin and clothes at send time."
         },
         "packAmount": {
           "type": "number",
