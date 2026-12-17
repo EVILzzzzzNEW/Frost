@@ -99,7 +99,14 @@ export default function XylorixPaymentModal({
       (err) => {
         setWalletState({
           uid: accountUid,
-          snap: { exists: false, krons: 0, balanceField: 'krons' },
+          snap: {
+            exists: false,
+            matched: false,
+            krons: 0,
+            docPath: ['users', accountUid],
+            balancePath: 'kronBalance',
+            isStringField: false,
+          },
         });
         setErrorMsg(
           err.message.includes('permission')
@@ -171,6 +178,7 @@ export default function XylorixPaymentModal({
         itemName: `${pack.amount.toLocaleString()} Snowflakes (${pack.title})`,
         amountKrons: pack.krons,
         orderId,
+        walletDocPath: wallet.docPath,
       });
 
       const newSnowflakeBalance = await creditPurchasedSnowflakes({
