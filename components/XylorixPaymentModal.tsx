@@ -13,6 +13,7 @@ import {
   Snowflake,
   Wallet,
   X,
+  XCircle,
 } from 'lucide-react';
 import SnowflakePackIcon from './SnowflakePackIcons';
 import type { SnowflakeStorePackDef } from '@/lib/frost-catalog';
@@ -23,9 +24,7 @@ import {
   signInToXylorixGoogle,
   signOutOfXylorix,
   subscribeToXylorixAuth,
-  subscribeToXylorixBalance,
   type XylorixAccount,
-  type XylorixWalletSnapshot,
 } from '@/lib/xylorix-wallet';
 
 interface XylorixPaymentModalProps {
@@ -37,9 +36,13 @@ interface XylorixPaymentModalProps {
 interface CompletedReceipt {
   orderId: string;
   paidKrons: number;
-  newKronBalance: number;
   addedSnowflakes: number;
   newSnowflakeBalance: number;
+}
+
+interface FailedTransaction {
+  title: string;
+  detail: string;
 }
 
 const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
@@ -52,14 +55,11 @@ export default function XylorixPaymentModal({
   const configured = isXylorixConfigured();
   const [account, setAccount] = useState<XylorixAccount | null>(null);
   const [authReady, setAuthReady] = useState(!configured);
-  const [walletState, setWalletState] = useState<{
-    uid: string;
-    snap: XylorixWalletSnapshot;
-  } | null>(null);
 
   const [signingIn, setSigningIn] = useState(false);
   const [paying, setPaying] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [failedTx, setFailedTx] = useState<FailedTransaction | null>(null);
   const [receipt, setReceipt] = useState<CompletedReceipt | null>(null);
 
   // Close on Escape unless a payment is actively processing
@@ -73,69 +73,31 @@ export default function XylorixPaymentModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose, paying]);
 
-  // Track Xylorix Google sign-in state
+  // Track Xylorix Google sign-in state (never displays Krons balance)
   useEffect(() => {
     if (!configured) return;
     const unsub = subscribeToXylorixAuth((acc) => {
       setAccount(acc);
       setAuthReady(true);
-      if (!acc) {
-        setWalletState(null);
-      }
     });
     return () => unsub();
   }, [configured]);
 
-  // Subscribe live to signed-in user's Xylorix Krons balance
-  const accountUid = account?.uid ?? '';
-  useEffect(() => {
-    if (!configured || !accountUid) return;
-    const unsub = subscribeToXylorixBalance(
-      accountUid,
-      (snap) => {
-        setWalletState({ uid: accountUid, snap });
-        setErrorMsg(null);
-      },
-      (err) => {
-        setWalletState({
-          uid: accountUid,
-          snap: {
-            exists: false,
-            matched: false,
-            krons: 0,
-            docPath: ['users', accountUid],
-            balancePath: 'kronBalance',
-            isStringField: false,
-          },
-        });
-        setErrorMsg(
-          err.message.includes('permission')
-            ? 'Could not read your Xylorix balance. Make sure your Xylorix Firestore rules allow signed-in users to read their wallet.'
-            : err.message
-        );
-      }
-    );
-    return () => unsub();
-  }, [configured, accountUid]);
-
-  const wallet =
-    accountUid && walletState?.uid === accountUid ? walletState.snap : null;
-  const walletLoading = Boolean(configured && accountUid && !wallet);
-
   const handleGoogleSignIn = async () => {
     if (signingIn) return;
     setSigningIn(true);
-    setErrorMsg(null);
+    setAuthError(null);
+    setFailedTx(null);
     try {
       await signInToXylorixGoogle();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
       if (msg.includes('unauthorized-domain')) {
-        setErrorMsg(
-          'This Frost domain is not authorized in Xylorix Firebase Authentication yet. Add this domain under Firebase Console → Authentication → Settings → Authorized domains.'
+        setAuthError(
+          'This Frost domain is not authorized in Xylorix Firebase Authentication yet.'
         );
       } else if (!msg.includes('popup-closed-by-user')) {
-        setErrorMsg(msg);
+        setAuthError(msg);
       }
     } finally {
       setSigningIn(false);
@@ -144,7 +106,8 @@ export default function XylorixPaymentModal({
 
   const handleSignOut = async () => {
     if (paying) return;
-    setErrorMsg(null);
+    setAuthError(null);
+    setFailedTx(null);
     try {
       await signOutOfXylorix();
     } catch {
@@ -153,22 +116,11 @@ export default function XylorixPaymentModal({
   };
 
   const handlePayNow = async () => {
-    if (!account || !wallet || paying) return;
-    if (!wallet.exists) {
-      setErrorMsg(
-        'No Xylorix wallet found for this Google account. Open Xylorix once while signed in to initialize your wallet.'
-      );
-      return;
-    }
-    if (wallet.krons < pack.krons) {
-      setErrorMsg(
-        `Not enough Krons. You need ₭${(pack.krons - wallet.krons).toLocaleString()} more.`
-      );
-      return;
-    }
+    if (!account || paying) return;
 
     setPaying(true);
-    setErrorMsg(null);
+    setAuthError(null);
+    setFailedTx(null);
 
     const orderId = `frost_${user.userId}_${pack.amount}_${Date.now()}`;
 
@@ -178,7 +130,6 @@ export default function XylorixPaymentModal({
         itemName: `${pack.amount.toLocaleString()} Snowflakes (${pack.title})`,
         amountKrons: pack.krons,
         orderId,
-        walletDocPath: wallet.docPath,
       });
 
       const newSnowflakeBalance = await creditPurchasedSnowflakes({
@@ -192,21 +143,39 @@ export default function XylorixPaymentModal({
       setReceipt({
         orderId: paymentResult.orderId,
         paidKrons: paymentResult.amountKrons,
-        newKronBalance: paymentResult.newKronBalance,
         addedSnowflakes: pack.amount,
         newSnowflakeBalance,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Payment could not be completed.';
-      setErrorMsg(msg);
+      const msg = err instanceof Error ? err.message : '';
+      if (msg === 'INSUFFICIENT_FUNDS') {
+        setFailedTx({
+          title: 'Transaction Failed',
+          detail:
+            'You do not have enough Krons (₭) in this Xylorix account to complete this payment.',
+        });
+      } else if (
+        msg.includes('permission-denied') ||
+        msg.includes('Missing or insufficient permissions')
+      ) {
+        setFailedTx({
+          title: 'Transaction Failed',
+          detail:
+            'Your Xylorix account could not authorize this payment. Check your Xylorix wallet and try again.',
+        });
+      } else {
+        setFailedTx({
+          title: 'Transaction Failed',
+          detail:
+            msg || 'Could not complete the payment with Xylorix. Please try again.',
+        });
+      }
     } finally {
       setPaying(false);
     }
   };
 
-  const hasEnoughKrons = Boolean(wallet?.exists && wallet.krons >= pack.krons);
-  const canSubmitPayment =
-    configured && Boolean(account) && !walletLoading && hasEnoughKrons && !paying;
+  const canSubmitPayment = configured && Boolean(account) && !paying;
 
   return (
     <div
@@ -226,12 +195,18 @@ export default function XylorixPaymentModal({
         <div className="flex items-center justify-between border-b border-white/10 bg-[#130E16] px-5 py-4">
           <div>
             <h2 className="font-[var(--font-display)] text-lg font-semibold text-white">
-              {receipt ? 'Payment Confirmed' : 'Complete Purchase'}
+              {receipt
+                ? 'Payment Confirmed'
+                : failedTx
+                  ? 'Transaction Failed'
+                  : 'Complete Purchase'}
             </h2>
             <p className="text-xs text-[#9D9299]">
               {receipt
                 ? 'Your snowflakes have been added immediately'
-                : 'Pay securely with your Xylorix Krons wallet'}
+                : failedTx
+                  ? 'No Krons were deducted from your account'
+                  : 'Pay securely with your Xylorix account'}
             </p>
           </div>
           <button
@@ -274,12 +249,6 @@ export default function XylorixPaymentModal({
                 </span>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-[#9B9096]">Xylorix Balance</span>
-                <span className="font-mono font-semibold tabular-nums text-white">
-                  ₭ {receipt.newKronBalance.toLocaleString()}
-                </span>
-              </div>
-              <div className="flex items-center justify-between px-4 py-3">
                 <span className="text-[#9B9096]">New Frost Balance</span>
                 <span className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums text-sky-300">
                   <Snowflake className="h-3.5 w-3.5" />
@@ -296,7 +265,47 @@ export default function XylorixPaymentModal({
               Done
             </button>
           </div>
+        ) : failedTx ? (
+          /* Transaction Failed View */
+          <div className="space-y-5 p-5 sm:p-6">
+            <div className="flex flex-col items-center text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#EF233C]/45 bg-[#EF233C]/16 text-[#FF4D60]">
+                <XCircle className="h-7 w-7" strokeWidth={2} />
+              </div>
+              <h3 className="mt-3.5 font-[var(--font-display)] text-xl font-bold text-white">
+                {failedTx.title}
+              </h3>
+              <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#C6B8BE]">
+                {failedTx.detail}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#09070B] px-4 py-3 text-xs">
+              <span className="text-[#9B9096]">Attempted Purchase</span>
+              <span className="font-mono font-semibold tabular-nums text-amber-300">
+                {pack.amount.toLocaleString()} Snowflakes · ₭ {pack.krons.toLocaleString()}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl border border-white/12 bg-white/[0.04] text-sm font-medium text-[#DED5DA] transition-colors hover:border-white/25 hover:text-white"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => setFailedTx(null)}
+                className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-[#EF233C] text-sm font-bold text-white transition-colors hover:bg-[#FF2E47]"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
         ) : (
+          /* Main Checkout View — Account + Pay Button (No Xylorix Balance Shown) */
           <div className="space-y-5 p-5 sm:p-6">
             {/* Order Item Summary */}
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#140F17] p-3.5">
@@ -340,8 +349,8 @@ export default function XylorixPaymentModal({
               </div>
             </div>
 
-            {/* Xylorix Google Account Sign-In & Live Krons Balance */}
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#09070B] p-4">
+            {/* Xylorix Google Account Only (No Balance Shown) */}
+            <div className="rounded-xl border border-white/10 bg-[#09070B] p-4">
               {!configured ? (
                 <div className="space-y-3">
                   <div className="flex items-start gap-2.5">
@@ -351,7 +360,7 @@ export default function XylorixPaymentModal({
                         Xylorix Wallet Not Linked Yet
                       </p>
                       <p className="text-[#A89DA4]">
-                        Add Xylorix&apos;s Firebase configuration to connect live Google Sign-In and display your real-time Krons (₭) balance here.
+                        Connect your Xylorix configuration to sign in with Google and pay in Krons (₭).
                       </p>
                     </div>
                   </div>
@@ -365,14 +374,14 @@ export default function XylorixPaymentModal({
                   </button>
                 </div>
               ) : !authReady ? (
-                <div className="flex items-center justify-center gap-2 py-5 text-xs text-[#A89DA4]">
+                <div className="flex items-center justify-center gap-2 py-4 text-xs text-[#A89DA4]">
                   <Loader2 className="h-4 w-4 animate-spin text-violet-300" />
                   <span>Connecting to Xylorix...</span>
                 </div>
               ) : !account ? (
                 <div className="space-y-3.5">
                   <p className="text-xs leading-relaxed text-[#C2B7BE]">
-                    Sign in to the Google account you use on <strong className="text-white">Xylorix</strong> to load your live Krons (₭) balance and complete this payment.
+                    Sign in to the Google account you use on <strong className="text-white">Xylorix</strong> to pay with Krons (₭).
                   </p>
                   <button
                     type="button"
@@ -393,86 +402,42 @@ export default function XylorixPaymentModal({
                   </button>
                 </div>
               ) : (
-                <div className="space-y-3.5">
-                  {/* Signed-in Google Account Row */}
-                  <div className="flex items-center justify-between gap-2.5 border-b border-white/[0.08] pb-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-300/35 bg-violet-500/25 font-[var(--font-display)] text-sm font-bold text-white">
-                        {account.displayName.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-white">
-                          {account.displayName}
-                        </p>
-                        <p className="truncate text-[11px] text-[#9A8F96]">
-                          {account.email}
-                        </p>
-                      </div>
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-300/35 bg-violet-500/25 font-[var(--font-display)] text-sm font-bold text-white">
+                      {account.displayName.charAt(0).toUpperCase()}
                     </div>
-                    <button
-                      type="button"
-                      disabled={paying}
-                      onClick={() => void handleSignOut()}
-                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 text-[11px] font-medium text-[#D1C7CD] transition-colors hover:border-white/25 hover:text-white disabled:opacity-45"
-                    >
-                      <LogOut className="h-3 w-3" />
-                      <span>Switch</span>
-                    </button>
-                  </div>
-
-                  {/* Live Xylorix Krons Balance */}
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[11px] text-[#9D9299]">
-                        Your Xylorix Balance
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-white">
+                        {account.displayName}
                       </p>
-                      {walletLoading ? (
-                        <div className="mt-1 flex items-center gap-1.5 text-xs text-[#B8AEB4]">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-300" />
-                          <span>Loading Krons...</span>
-                        </div>
-                      ) : wallet?.exists ? (
-                        <p className="mt-0.5 font-mono text-2xl font-bold tabular-nums text-white">
-                          ₭ {wallet.krons.toLocaleString()}
-                        </p>
-                      ) : (
-                        <p className="mt-1 text-xs font-medium text-amber-300">
-                          No Xylorix wallet found
-                        </p>
-                      )}
+                      <p className="truncate text-[11px] text-[#9A8F96]">
+                        {account.email}
+                      </p>
                     </div>
-
-                    {wallet?.exists && !walletLoading && (
-                      <div className="text-right">
-                        <p className="text-[11px] text-[#9D9299]">
-                          {hasEnoughKrons ? 'After payment' : 'Short by'}
-                        </p>
-                        <p
-                          className={`mt-0.5 font-mono text-sm font-semibold tabular-nums ${
-                            hasEnoughKrons ? 'text-emerald-300' : 'text-[#FF6B7B]'
-                          }`}
-                        >
-                          ₭{' '}
-                          {hasEnoughKrons
-                            ? (wallet.krons - pack.krons).toLocaleString()
-                            : (pack.krons - wallet.krons).toLocaleString()}
-                        </p>
-                      </div>
-                    )}
                   </div>
+                  <button
+                    type="button"
+                    disabled={paying}
+                    onClick={() => void handleSignOut()}
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 text-[11px] font-medium text-[#D1C7CD] transition-colors hover:border-white/25 hover:text-white disabled:opacity-45"
+                  >
+                    <LogOut className="h-3 w-3" />
+                    <span>Switch</span>
+                  </button>
                 </div>
               )}
             </div>
 
-            {/* Error Banner */}
-            {errorMsg && (
+            {/* Auth Error Banner */}
+            {authError && (
               <div className="flex items-start gap-2 rounded-xl border border-[#EF233C]/40 bg-[#EF233C]/12 px-3.5 py-2.5 text-xs leading-relaxed text-[#FFB7C0]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D60]" />
-                <span>{errorMsg}</span>
+                <span>{authError}</span>
               </div>
             )}
 
-            {/* Action Buttons */}
+            {/* Pay Button */}
             <div className="space-y-2.5">
               <button
                 type="button"
@@ -496,7 +461,7 @@ export default function XylorixPaymentModal({
               </button>
 
               <p className="text-center text-[11px] text-[#8A7F86]">
-                Krons are deducted from your Xylorix wallet in real time and snowflakes credit immediately.
+                Krons are deducted from your Xylorix account in real time and snowflakes credit immediately.
               </p>
             </div>
           </div>

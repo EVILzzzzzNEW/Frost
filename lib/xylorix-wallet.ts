@@ -612,8 +612,32 @@ export async function payWithXylorixWallet(params: {
     throw new Error('Please sign in to your Xylorix Google account first.');
   }
 
-  const targetDocPath =
+  // Resolve the active wallet document path automatically before running the transaction
+  let targetDocPath: string[] =
     walletDocPath && walletDocPath.length >= 2 ? walletDocPath : ['users', uid];
+
+  if (!walletDocPath) {
+    try {
+      const primarySnap = await getDoc(doc(services.db, 'users', uid));
+      const primaryInfo = primarySnap.exists()
+        ? extractBalanceInfo(primarySnap.data() as Record<string, unknown>, ['users', uid])
+        : null;
+      if (!primaryInfo || !primaryInfo.matched || primaryInfo.krons < safeAmount) {
+        const altInfo = await probeAlternateWalletLocation(services.db, uid);
+        if (altInfo && altInfo.matched && altInfo.krons >= safeAmount) {
+          targetDocPath = altInfo.docPath;
+        } else if (!primarySnap.exists() && altInfo?.exists) {
+          targetDocPath = altInfo.docPath;
+        }
+      }
+    } catch {
+      const altInfo = await probeAlternateWalletLocation(services.db, uid);
+      if (altInfo?.exists) {
+        targetDocPath = altInfo.docPath;
+      }
+    }
+  }
+
   const walletRef = docRefFromPath(services.db, targetDocPath);
   const purchaseRef = doc(services.db, 'users', uid, 'purchases', safeOrderId);
 
@@ -621,18 +645,14 @@ export async function payWithXylorixWallet(params: {
     return runTransaction(services.db, async (tx) => {
       const walletSnap = await tx.get(walletRef);
       if (!walletSnap.exists()) {
-        throw new Error(
-          'No Xylorix wallet was found for this Google account. Open Xylorix once with this account first.'
-        );
+        throw new Error('INSUFFICIENT_FUNDS');
       }
 
       const walletData = walletSnap.data() as Record<string, unknown>;
       const info = extractBalanceInfo(walletData, targetDocPath);
 
-      if (info.krons < safeAmount) {
-        throw new Error(
-          `Not enough Krons. You have ₭${info.krons.toLocaleString()}, but this pack costs ₭${safeAmount.toLocaleString()}.`
-        );
+      if (!info.matched || info.krons < safeAmount) {
+        throw new Error('INSUFFICIENT_FUNDS');
       }
 
       const nextBalance = roundKrons(info.krons - safeAmount);
