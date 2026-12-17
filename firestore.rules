@@ -54,10 +54,15 @@ service cloud.firestore {
       return skin is string && skin.size() >= 1 && skin.size() <= 32 && skin in [
         'classic-red',
         'glacier-ice', 'mint-breeze', 'amber-glow', 'berry-crush',
+        'lavender-mist', 'peach-sorbet', 'arctic-silver',
         'emerald-jade', 'sakura-bloom', 'electric-cobalt', 'sunset-coral',
+        'ocean-tide', 'crimson-velvet', 'citrus-spark',
         'obsidian-gold', 'toxic-slime', 'polar-aurora', 'molten-magma',
+        'amethyst-crystal', 'golden-pharaoh', 'neon-synthwave',
         'cosmic-nebula', 'cyber-circuit', 'royal-diamond', 'blood-moon',
-        'prism-hologram', 'celestial-void', 'solar-supernova', 'astral-emperor'
+        'phantom-flame', 'jade-dragon', 'galaxy-rose',
+        'prism-hologram', 'celestial-void', 'solar-supernova', 'astral-emperor',
+        'chromatic-nova', 'abyssal-leviathan', 'eternal-phoenix'
       ];
     }
 
@@ -95,15 +100,20 @@ service cloud.firestore {
 
     function isValidOwnedSkins(listVal) {
       return listVal is list
-        && listVal.size() <= 40
+        && listVal.size() <= 60
         && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 32))
         && listVal.hasOnly([
           'classic-red',
           'glacier-ice', 'mint-breeze', 'amber-glow', 'berry-crush',
+          'lavender-mist', 'peach-sorbet', 'arctic-silver',
           'emerald-jade', 'sakura-bloom', 'electric-cobalt', 'sunset-coral',
+          'ocean-tide', 'crimson-velvet', 'citrus-spark',
           'obsidian-gold', 'toxic-slime', 'polar-aurora', 'molten-magma',
+          'amethyst-crystal', 'golden-pharaoh', 'neon-synthwave',
           'cosmic-nebula', 'cyber-circuit', 'royal-diamond', 'blood-moon',
-          'prism-hologram', 'celestial-void', 'solar-supernova', 'astral-emperor'
+          'phantom-flame', 'jade-dragon', 'galaxy-rose',
+          'prism-hologram', 'celestial-void', 'solar-supernova', 'astral-emperor',
+          'chromatic-nova', 'abyssal-leviathan', 'eternal-phoenix'
         ]);
     }
 
@@ -266,6 +276,30 @@ service cloud.firestore {
         && data.expiresAt is int && data.expiresAt > data.createdAt;
     }
 
+    function isValidSnowflakePurchase(data, orderId) {
+      return data.keys().hasAll([
+          'orderId', 'recipientUserId', 'packSnowflakes', 'amountKrons',
+          'paymentMethod', 'xylorixUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'recipientUserId', 'packSnowflakes', 'amountKrons',
+          'paymentMethod', 'xylorixUid', 'createdAt'
+        ])
+        && isValidId(data.orderId)
+        && data.orderId == orderId
+        && isValidUserId(data.recipientUserId)
+        && data.packSnowflakes is int
+        && data.amountKrons is int
+        && (
+          (data.packSnowflakes == 100 && data.amountKrons == 25) ||
+          (data.packSnowflakes == 500 && data.amountKrons == 110) ||
+          (data.packSnowflakes == 1000 && data.amountKrons == 200)
+        )
+        && data.paymentMethod is string && data.paymentMethod.size() <= 16 && data.paymentMethod == 'xylorix'
+        && data.xylorixUid is string && data.xylorixUid.size() >= 1 && data.xylorixUid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
     // --- Collection Rules ---
 
     // Frost User Accounts (4-letter login code authentication)
@@ -291,7 +325,7 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['snowflakes', 'subscriptionTier', 'subscriptionExpiresAt', 'nameColor', 'banner', 'updatedAt']) ||
           // Action: Account customization (name color / banner)
           incoming().diff(existing()).affectedKeys().hasOnly(['nameColor', 'banner', 'updatedAt']) ||
-          // Action: Debug rename or snowflake grant
+          // Action: Debug rename or snowflake grant / Store top-up
           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'snowflakes', 'updatedAt'])
         );
       allow delete: if false;
@@ -367,6 +401,18 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isValidSiteSlug(siteName)
         && isValidHostedSite(incoming(), siteName);
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Snowflake Store Purchase Receipts (immutable, Xylorix Krons payments)
+    match /snowflakePurchases/{orderId} {
+      allow get: if isValidId(orderId);
+      allow list: if false;
+      allow create: if isValidId(orderId)
+        && isValidSnowflakePurchase(incoming(), orderId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/frostUserDirectory/$(incoming().recipientUserId));
       allow update: if false;
       allow delete: if false;
     }

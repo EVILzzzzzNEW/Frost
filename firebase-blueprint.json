@@ -334,6 +334,63 @@
         "createdAt",
         "expiresAt"
       ]
+    },
+    "SnowflakePurchase": {
+      "title": "SnowflakePurchase",
+      "description": "An immutable purchase receipt recording snowflakes bought with Xylorix Krons (₭).",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique order identifier matching the Xylorix purchase record."
+        },
+        "recipientUserId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "description": "4-digit Frost userId that received the snowflakes."
+        },
+        "packSnowflakes": {
+          "type": "number",
+          "enum": [100, 500, 1000],
+          "description": "Number of snowflakes credited."
+        },
+        "amountKrons": {
+          "type": "number",
+          "enum": [25, 110, 200],
+          "description": "Amount paid in Krons (₭)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["xylorix"],
+          "maxLength": 16,
+          "description": "Payment provider used."
+        },
+        "xylorixUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the paying Xylorix Google account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of purchase fulfillment."
+        }
+      },
+      "required": [
+        "orderId",
+        "recipientUserId",
+        "packSnowflakes",
+        "amountKrons",
+        "paymentMethod",
+        "xylorixUid",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -356,6 +413,10 @@
     "/hostedSites/{siteName}": {
       "schema": { "$ref": "#/entities/HostedSite" },
       "description": "Hosted HTML pages with 1-year expiration and watermark preference."
+    },
+    "/snowflakePurchases/{orderId}": {
+      "schema": { "$ref": "#/entities/SnowflakePurchase" },
+      "description": "Immutable snowflake store purchase receipts paid via Xylorix Krons."
     }
   }
 }

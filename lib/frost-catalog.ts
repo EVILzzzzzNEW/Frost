@@ -93,6 +93,52 @@ export const SNOWFLAKE_PACKS: SnowflakePackDef[] = [
   { amount: 1000, label: 'Royal Mega Bag', subtitle: 'Bursting treasure bag' },
 ];
 
+export type StorePackAmount = 100 | 500 | 1000;
+
+export interface SnowflakeStorePackDef {
+  id: string;
+  amount: StorePackAmount;
+  krons: number;
+  title: string;
+  subtitle: string;
+  perkLine: string;
+  tierLabel: string;
+  accent: 'ice' | 'glacier' | 'royal';
+}
+
+export const SNOWFLAKE_STORE_PACKS: SnowflakeStorePackDef[] = [
+  {
+    id: 'pack-100',
+    amount: 100,
+    krons: 25,
+    title: 'Frost Pouch',
+    subtitle: 'Quick refill for treats & starter wardrobe styles',
+    perkLine: 'Instant delivery to your Frost balance',
+    tierLabel: 'Pack 01',
+    accent: 'ice',
+  },
+  {
+    id: 'pack-500',
+    amount: 500,
+    krons: 110,
+    title: 'Glacier Chest',
+    subtitle: 'Unlock rare skins, jackets & gift packs for friends',
+    perkLine: 'Save 12% compared to single pouches',
+    tierLabel: 'Pack 02 · Popular',
+    accent: 'glacier',
+  },
+  {
+    id: 'pack-1000',
+    amount: 1000,
+    krons: 200,
+    title: 'Royal Mega Pack',
+    subtitle: 'Maximum stash for Epic & Arcane skins in the Closet',
+    perkLine: 'Best value · 5 snowflakes per ₭1',
+    tierLabel: 'Pack 03 · Best Value',
+    accent: 'royal',
+  },
+];
+
 export interface NameColorDef {
   id: NameColorId;
   label: string;

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Check,
   Palette,
+  Plus,
   RotateCcw,
   Shirt,
   Snowflake,
@@ -38,6 +39,7 @@ interface ClosetModalProps {
   user: FrostUser;
   isPhone?: boolean;
   onClose: () => void;
+  onOpenStore?: () => void;
 }
 
 const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
@@ -98,6 +100,7 @@ export default function ClosetModal({
   user,
   isPhone = false,
   onClose,
+  onOpenStore,
 }: ClosetModalProps) {
   // Animated closet opening choreography
   const [doorsOpen, setDoorsOpen] = useState(false);
@@ -383,11 +386,21 @@ export default function ClosetModal({
 
             {isPhone && (
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 rounded-lg border border-sky-400/25 bg-sky-500/12 px-2.5 py-1">
+                <div className="flex items-center gap-1 rounded-lg border border-sky-400/25 bg-sky-500/12 py-1 pr-1 pl-2">
                   <Snowflake className="h-3.5 w-3.5 text-sky-300" />
                   <span className="font-mono text-xs font-semibold tabular-nums text-white">
                     {user.snowflakes.toLocaleString()}
                   </span>
+                  {onOpenStore && (
+                    <button
+                      type="button"
+                      onClick={onOpenStore}
+                      aria-label="Buy more snowflakes"
+                      className="ml-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded bg-sky-400/25 text-sky-100 transition-colors hover:bg-sky-400 hover:text-[#04131E]"
+                    >
+                      <Plus className="h-3 w-3" strokeWidth={2.6} />
+                    </button>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -568,11 +581,22 @@ export default function ClosetModal({
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2.5">
-                <div className="flex items-center gap-1.5 rounded-lg border border-sky-400/25 bg-sky-500/10 px-3 py-1.5">
+                <div className="flex items-center gap-1.5 rounded-lg border border-sky-400/25 bg-sky-500/10 py-1 pr-1 pl-3">
                   <Snowflake className="h-4 w-4 text-sky-300" strokeWidth={2} />
                   <span className="font-mono text-sm font-semibold tabular-nums text-white">
                     {user.snowflakes.toLocaleString()}
                   </span>
+                  {onOpenStore && (
+                    <button
+                      type="button"
+                      onClick={onOpenStore}
+                      aria-label="Buy more snowflakes"
+                      title="Buy snowflakes"
+                      className="ml-0.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md bg-sky-400/25 text-sky-100 transition-colors hover:bg-sky-400 hover:text-[#04131E]"
+                    >
+                      <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    </button>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -722,7 +746,7 @@ export default function ClosetModal({
                         setPreviewPatch(null);
                         setPreviewLabel(null);
                       }}
-                      className={`relative flex flex-col justify-between rounded-2xl p-3 sm:p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${meta.frameClass}`}
+                      className={`frost-wardrobe-card relative flex flex-col justify-between rounded-2xl p-3 sm:p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${meta.frameClass}`}
                     >
                       <RarityCornerAccents rarity={skin.rarity} />
 
@@ -761,7 +785,7 @@ export default function ClosetModal({
                           size={isPhone ? 58 : 70}
                           face="happy"
                           skinId={skin.id}
-                          glowIntensity="subtle"
+                          glowIntensity="normal"
                         />
                       </button>
 
@@ -836,7 +860,7 @@ export default function ClosetModal({
                         setPreviewPatch(null);
                         setPreviewLabel(null);
                       }}
-                      className={`relative flex flex-col justify-between rounded-2xl p-3 sm:p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${meta.frameClass}`}
+                      className={`frost-wardrobe-card relative flex flex-col justify-between rounded-2xl p-3 sm:p-3.5 transition-transform duration-300 hover:-translate-y-0.5 ${meta.frameClass}`}
                     >
                       <RarityCornerAccents rarity={item.rarity} />
 

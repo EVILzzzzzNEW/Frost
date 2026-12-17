@@ -14,6 +14,7 @@ import HostedSiteViewer from './HostedSiteViewer';
 import LoginView from './LoginView';
 import AccountView from './AccountView';
 import InboxView from './InboxView';
+import SnowflakeStoreView from './SnowflakeStoreView';
 import DebugPanel from './DebugPanel';
 import { useDeviceType } from '@/hooks/use-device';
 import { getSnowPreference, setSnowPreference } from '@/lib/frost-storage';
@@ -40,6 +41,7 @@ export default function FrostApp() {
   const [snowTriggered, setSnowTriggered] = useState(false);
   const [snowEnabled, setSnowEnabled] = useState(true);
   const [activePage, setActivePage] = useState<FrostPage>('home');
+  const [storeReturnPage, setStoreReturnPage] = useState<FrostPage>('home');
   const [viewingSite, setViewingSite] = useState<CloudHostedSite | null>(null);
 
   // Firebase User Session, Live Inbox & Secret Debug Panel State
@@ -183,6 +185,11 @@ export default function FrostApp() {
     setActivePage('home');
   }, []);
 
+  const handleOpenStore = useCallback((fromPage: FrostPage) => {
+    setStoreReturnPage(fromPage === 'store' ? 'home' : fromPage);
+    setActivePage('store');
+  }, []);
+
   const handleLogout = useCallback(() => {
     setSavedSessionCode(null);
     setSessionCode(null);
@@ -242,7 +249,11 @@ export default function FrostApp() {
                 exit={{ opacity: 0, y: -12, scale: 0.99 }}
                 transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               >
-                <MainHeroMascot user={user} isPhone={isPhone} />
+                <MainHeroMascot
+                  user={user}
+                  isPhone={isPhone}
+                  onOpenStore={() => handleOpenStore('home')}
+                />
               </motion.div>
             )}
 
@@ -330,6 +341,7 @@ export default function FrostApp() {
                   user={user}
                   onLogout={handleLogout}
                   onOpenDebug={() => setDebugOpen(true)}
+                  onOpenStore={() => handleOpenStore('account')}
                   isPhone={isPhone}
                 />
               </motion.div>
@@ -344,6 +356,22 @@ export default function FrostApp() {
                 transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               >
                 <InboxView user={user} items={inboxItems} />
+              </motion.div>
+            )}
+
+            {activePage === 'store' && user && (
+              <motion.div
+                key="page-store"
+                initial={{ opacity: 0, y: 16, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.99 }}
+                transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <SnowflakeStoreView
+                  user={user}
+                  onBack={() => setActivePage(storeReturnPage)}
+                  isPhone={isPhone}
+                />
               </motion.div>
             )}
           </AnimatePresence>

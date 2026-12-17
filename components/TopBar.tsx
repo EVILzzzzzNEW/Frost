@@ -25,7 +25,8 @@ export type FrostPage =
   | 'settings'
   | 'login'
   | 'account'
-  | 'inbox';
+  | 'inbox'
+  | 'store';
 
 interface TopBarProps {
   activePage: FrostPage;

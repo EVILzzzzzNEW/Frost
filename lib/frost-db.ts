@@ -890,6 +890,53 @@ export async function updateEquippedCosmetics(
   }
 }
 
+export async function creditPurchasedSnowflakes(params: {
+  user: FrostUser;
+  packSnowflakes: 100 | 500 | 1000;
+  amountKrons: number;
+  orderId: string;
+  xylorixUid: string;
+}): Promise<number> {
+  const { user, packSnowflakes, amountKrons, orderId, xylorixUid } = params;
+  const safeOrderId = orderId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  const safeXylorixUid = xylorixUid.trim().slice(0, 128);
+  const path = `snowflakePurchases/${safeOrderId}`;
+
+  try {
+    // Prevent duplicate fulfillment if the same orderId was already processed
+    const existingReceipt = await getDoc(doc(db, 'snowflakePurchases', safeOrderId));
+    if (existingReceipt.exists()) {
+      return user.snowflakes;
+    }
+
+    // Fetch latest balance so we never overwrite concurrent snowflake updates
+    const freshSnap = await getDoc(doc(db, 'frostUsers', user.loginCode));
+    const currentSnowflakes = freshSnap.exists()
+      ? Math.max(0, Math.floor(Number(freshSnap.data().snowflakes ?? user.snowflakes)))
+      : user.snowflakes;
+    const nextTotal = Math.min(100000000, currentSnowflakes + packSnowflakes);
+
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'snowflakePurchases', safeOrderId), {
+      orderId: safeOrderId,
+      recipientUserId: user.userId,
+      packSnowflakes,
+      amountKrons: Math.floor(amountKrons),
+      paymentMethod: 'xylorix',
+      xylorixUid: safeXylorixUid,
+      createdAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'frostUsers', user.loginCode), {
+      snowflakes: nextTotal,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return nextTotal;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
 // --- Cloud-Backed Hosted Sites (with local IndexedDB fallback for >900KB HTML) ---
 export async function checkHostedSiteNameTaken(name: string): Promise<boolean> {
   const local = await getLocalHostedSiteByName(name);

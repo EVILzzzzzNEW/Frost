@@ -15,6 +15,7 @@ import {
   KeyRound,
   LogOut,
   Palette,
+  Plus,
   Search,
   Send,
   ShieldCheck,
@@ -51,6 +52,7 @@ interface AccountViewProps {
   user: FrostUser;
   onLogout: () => void;
   onOpenDebug?: () => void;
+  onOpenStore?: () => void;
   isPhone?: boolean;
 }
 
@@ -60,6 +62,7 @@ export default function AccountView({
   user,
   onLogout,
   onOpenDebug,
+  onOpenStore,
   isPhone = false,
 }: AccountViewProps) {
   const [showCode, setShowCode] = useState(false);
@@ -337,6 +340,17 @@ export default function AccountView({
                 <Snowflake className="h-4 w-4 text-sky-300" strokeWidth={2} />
                 <strong className="text-white">{user.snowflakes.toLocaleString()}</strong>
                 <span className="text-[#B8AEB2]">snowflakes</span>
+                {onOpenStore && (
+                  <button
+                    type="button"
+                    onClick={onOpenStore}
+                    aria-label="Buy more snowflakes"
+                    title="Buy snowflakes"
+                    className="ml-1 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-sky-400/35 bg-sky-500/20 text-sky-200 transition-colors hover:bg-sky-400 hover:text-[#04131E] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                  >
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  </button>
+                )}
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
                 <Flame className="h-4 w-4 text-amber-400" strokeWidth={2} />

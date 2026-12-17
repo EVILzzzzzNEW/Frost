@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import {
   Check,
   Flame,
+  Plus,
   Shirt,
   ShoppingBag,
   Snowflake,
@@ -25,6 +26,7 @@ import { buyFoodItem, feedFrostPet, type FrostUser } from '@/lib/frost-db';
 interface MainHeroMascotProps {
   user?: FrostUser | null;
   isPhone?: boolean;
+  onOpenStore?: () => void;
 }
 
 type TrickType =
@@ -84,6 +86,7 @@ const PARTICLE_VECTORS = [
 export default function MainHeroMascot({
   user = null,
   isPhone = false,
+  onOpenStore,
 }: MainHeroMascotProps) {
   const [face, setFace] = useState<MascotFace>('happy');
   const [waving, setWaving] = useState(false);
@@ -699,11 +702,22 @@ export default function MainHeroMascot({
           </div>
 
           <div className={`flex flex-wrap items-center ${isPhone ? 'gap-2' : 'gap-2.5 sm:gap-3'}`}>
-            <div className="flex items-center gap-1.5 rounded-lg border border-sky-400/25 bg-sky-500/10 px-2.5 sm:px-3 py-1.5">
+            <div className="flex items-center gap-1.5 rounded-lg border border-sky-400/25 bg-sky-500/10 py-1 pr-1 pl-2.5 sm:pl-3">
               <Snowflake className="h-4 w-4 shrink-0 text-sky-300" strokeWidth={2} />
               <span className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-white">
                 {user.snowflakes.toLocaleString()}
               </span>
+              {onOpenStore && (
+                <button
+                  type="button"
+                  onClick={onOpenStore}
+                  aria-label="Buy more snowflakes"
+                  title="Buy snowflakes"
+                  className="ml-0.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md bg-sky-400/25 text-sky-100 transition-colors hover:bg-sky-400 hover:text-[#04131E] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                >
+                  <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                </button>
+              )}
             </div>
 
             <motion.button
@@ -998,11 +1012,25 @@ export default function MainHeroMascot({
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1.5 rounded-lg border border-sky-400/25 bg-sky-500/10 px-3 py-1.5">
+                  <div className="flex items-center gap-1.5 rounded-lg border border-sky-400/25 bg-sky-500/10 py-1 pr-1 pl-2.5">
                     <Snowflake className="h-3.5 w-3.5 text-sky-300" />
                     <span className="font-mono text-xs font-semibold tabular-nums text-white">
                       {user.snowflakes.toLocaleString()}
                     </span>
+                    {onOpenStore && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShopOpen(false);
+                          onOpenStore();
+                        }}
+                        aria-label="Buy more snowflakes"
+                        title="Buy snowflakes"
+                        className="ml-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded bg-sky-400/25 text-sky-100 transition-colors hover:bg-sky-400 hover:text-[#04131E]"
+                      >
+                        <Plus className="h-3 w-3" strokeWidth={2.6} />
+                      </button>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -1079,6 +1107,14 @@ export default function MainHeroMascot({
             user={user}
             isPhone={isPhone}
             onClose={() => setClosetOpen(false)}
+            onOpenStore={
+              onOpenStore
+                ? () => {
+                    setClosetOpen(false);
+                    onOpenStore();
+                  }
+                : undefined
+            }
           />
         )}
       </AnimatePresence>
